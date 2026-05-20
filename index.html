@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>ProducTrack</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --orange:#FF6B35;--orange2:#FF8C42;
+  --teal:#00B4D8;--teal2:#0077B6;
+  --green:#06D6A0;--red:#EF476F;
+  --purple:#7B2FBE;--yellow:#FFD166;
+  --dark:#1A1A2E;--dark2:#16213E;--dark3:#0F3460;
+  --card:#1E2A4A;--card2:#243354;
+  --border:rgba(255,255,255,0.1);
+  --text:#F0F4FF;--text2:#A8B4D4;--text3:#6B7FA8;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+input,select,button{font-family:inherit;font-size:15px}
+input,select{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--border);background:rgba(255,255,255,0.07);color:var(--text);outline:none;transition:border .2s}
+input:focus,select:focus{border-color:var(--teal)}
+select option{background:var(--dark2);color:var(--text)}
+label{font-size:13px;color:var(--text2);font-weight:600;display:block;margin-bottom:6px}
+.field{margin-bottom:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:14px;border:none;cursor:pointer;font-weight:700;font-size:15px;transition:all .2s;white-space:nowrap}
+.btn:active{transform:scale(.95)}
+.btn-orange{background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff;box-shadow:0 4px 16px rgba(255,107,53,.3)}
+.btn-teal{background:linear-gradient(135deg,var(--teal2),var(--teal));color:#fff;box-shadow:0 4px 16px rgba(0,180,216,.3)}
+.btn-green{background:linear-gradient(135deg,#059669,var(--green));color:#fff;box-shadow:0 4px 16px rgba(6,214,160,.25)}
+.btn-red{background:linear-gradient(135deg,#C1121F,var(--red));color:#fff}
+.btn-yellow{background:linear-gradient(135deg,#D4A017,var(--yellow));color:#1A1A2E}
+.btn-ghost{background:rgba(255,255,255,.08);color:var(--text2);border:1.5px solid var(--border)}
+.btn-sm{padding:8px 14px;font-size:12px;border-radius:9px}
+.btn-full{width:100%}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.b-green{background:rgba(6,214,160,.2);color:#06D6A0}
+.b-orange{background:rgba(255,107,53,.2);color:#FF8C42}
+.b-teal{background:rgba(0,180,216,.2);color:#00B4D8}
+.b-red{background:rgba(239,71,111,.2);color:#EF476F}
+.b-yellow{background:rgba(255,209,102,.2);color:#FFD166}
+.b-purple{background:rgba(123,47,190,.2);color:#C77DFF}
+.info-box{border-radius:10px;padding:10px 14px;font-size:13px;margin:8px 0;display:flex;align-items:flex-start;gap:8px}
+.sum-item{background:rgba(255,255,255,.05);border-radius:10px;padding:10px 12px}
+.sum-item label{font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.sum-item .val{font-size:17px;font-weight:700}
+.prog-wrap{background:rgba(255,255,255,.08);border-radius:4px;height:7px;overflow:hidden;margin-top:5px}
+.prog-bar{height:100%;border-radius:4px;transition:width .4s}
+.tbl-wrap{border-radius:12px;overflow:auto;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+th{background:rgba(255,255,255,.06);color:var(--text2);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:10px 12px;text-align:left;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--border);color:var(--text);vertical-align:middle}
+.sec-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin:0 0 12px}
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty-icon{font-size:52px;margin-bottom:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:13px 22px;font-size:14px;font-weight:600;z-index:9999;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.s{border-color:var(--green);color:var(--green)}
+#toast.e{border-color:var(--red);color:var(--red)}
+#toast.w{border-color:var(--yellow);color:var(--yellow)}
+.screen{display:none;min-height:100vh}
+.screen.active{display:block}
+#home-screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#home-screen{padding:30px 20px;background:linear-gradient(160deg,var(--dark3) 0%,var(--dark) 60%)}
+.home-logo{font-size:60px;margin-bottom:8px}
+.home-title{font-size:28px;font-weight:800;margin-bottom:4px;background:linear-gradient(90deg,var(--orange2),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.home-sub{font-size:13px;color:var(--text3);margin-bottom:52px}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;max-width:360px}
+.role-card{border-radius:24px;padding:32px 16px;text-align:center;cursor:pointer;transition:all .2s;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:10px}
+.role-card:active{transform:scale(.94)}
+.r-icon{font-size:56px;line-height:1}
+.r-label{font-size:18px;font-weight:800}
+.r-sub{font-size:12px;opacity:.7}
+.rc-w{background:linear-gradient(145deg,rgba(0,180,216,.25),rgba(0,119,182,.1));border-color:rgba(0,180,216,.4)}
+.rc-a{background:linear-gradient(145deg,rgba(255,107,53,.25),rgba(255,140,66,.1));border-color:rgba(255,107,53,.4)}
+#pin-screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#pin-screen{padding:30px 20px;background:linear-gradient(160deg,var(--dark3),var(--dark))}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:10px}
+.pin-dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--text3);transition:all .2s}
+.pin-dot.on{background:var(--orange);border-color:var(--orange);transform:scale(1.15)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:280px;width:100%}
+.pk{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:16px;padding:20px;font-size:22px;font-weight:700;cursor:pointer;transition:all .15s;text-align:center}
+.pk:active{background:rgba(255,107,53,.3);transform:scale(.94)}
+#worker-screen{min-height:100vh;background:var(--dark)}
+.w-header{background:linear-gradient(135deg,var(--dark3),var(--dark2));padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.w-nav{display:flex;gap:10px;padding:16px;background:var(--dark2);border-bottom:1px solid var(--border)}
+.wn-btn{flex:1;padding:16px 8px;border-radius:18px;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:12px;transition:all .2s;letter-spacing:.03em}
+.wn-btn:active{transform:scale(.93)}
+.wn-btn .wi{font-size:30px;line-height:1}
+.wn-rcv{background:linear-gradient(145deg,rgba(0,180,216,.2),rgba(0,119,182,.08));border:2px solid rgba(0,180,216,.35);color:var(--teal)}
+.wn-cc{background:linear-gradient(145deg,rgba(255,107,53,.2),rgba(255,140,66,.08));border:2px solid rgba(255,107,53,.35);color:var(--orange)}
+.wn-cp{background:linear-gradient(145deg,rgba(6,214,160,.2),rgba(5,150,105,.08));border:2px solid rgba(6,214,160,.35);color:var(--green)}
+.wn-btn.active{box-shadow:0 6px 20px rgba(0,0,0,.35);transform:scale(1.04)}
+.w-content{padding:16px;padding-bottom:30px}
+.w-page{display:none}
+.w-page.active{display:block}
+.back-btn{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--text2);font-size:14px;font-weight:700;cursor:pointer;padding:0;margin-bottom:14px}
+#admin-screen{min-height:100vh;background:var(--dark)}
+.a-header{background:linear-gradient(135deg,#2D1B6E,var(--dark2));padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.a-nav{background:var(--dark2);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;padding:0 10px}
+.an-btn{padding:13px 12px;border:none;background:transparent;color:var(--text3);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;border-bottom:2.5px solid transparent;letter-spacing:.04em;transition:all .2s}
+.an-btn.active{color:var(--orange);border-bottom-color:var(--orange)}
+.a-content{padding:16px;padding-bottom:40px}
+.a-page{display:none}
+.a-page.active{display:block}
+.at-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.at{padding:8px 14px;border-radius:20px;border:1.5px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:12px;font-weight:700;transition:all .2s}
+.at.active{border-color:var(--purple);background:rgba(123,47,190,.2);color:#C77DFF}
+.def-item{background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.def-info{flex:1}
+.def-name{font-weight:700;font-size:14px}
+.def-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{border-radius:14px;padding:14px}
+.sc-o{background:linear-gradient(135deg,rgba(255,107,53,.2),rgba(255,107,53,.04));border:1px solid rgba(255,107,53,.3)}
+.sc-t{background:linear-gradient(135deg,rgba(0,180,216,.2),rgba(0,180,216,.04));border:1px solid rgba(0,180,216,.3)}
+.sc-g{background:linear-gradient(135deg,rgba(6,214,160,.2),rgba(6,214,160,.04));border:1px solid rgba(6,214,160,.3)}
+.sc-p{background:linear-gradient(135deg,rgba(123,47,190,.2),rgba(123,47,190,.04));border:1px solid rgba(123,47,190,.3)}
+.notif-banner{background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.4);border-radius:12px;padding:12px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px}
+.wip-card{border-radius:14px;padding:14px;margin-bottom:10px}
+.wc-o{background:linear-gradient(135deg,rgba(255,107,53,.12),rgba(255,107,53,.03));border:1px solid rgba(255,107,53,.3)}
+.wc-t{background:linear-gradient(135deg,rgba(0,180,216,.12),rgba(0,180,216,.03));border:1px solid rgba(0,180,216,.3)}
+.wc-g{background:linear-gradient(135deg,rgba(6,214,160,.12),rgba(6,214,160,.03));border:1px solid rgba(6,214,160,.3)}
+.wc-r{background:linear-gradient(135deg,rgba(239,71,111,.18),rgba(239,71,111,.05));border:2px solid rgba(239,71,111,.5)}
+.hf-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.hf{padding:7px 13px;border-radius:20px;border:1.5px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-size:12px;font-weight:700;transition:all .2s}
+.hf.active{border-color:var(--teal);background:rgba(0,180,216,.15);color:var(--teal)}
+.photo-box{background:rgba(255,255,255,.04);border:1.5px dashed rgba(255,255,255,.2);border-radius:14px;padding:14px;margin-bottom:16px}
+.photo-title{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.photo-label{flex:1;min-width:130px;cursor:pointer;padding:11px 14px;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text2);text-align:center;font-size:13px;font-weight:700;margin:0}
+.ai-st{display:none;margin-top:10px;font-size:13px;padding:10px 12px;border-radius:9px;font-weight:600}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadein .22s ease}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen active" id="home-screen">
+  <div class="home-logo">🏭</div>
+  <div class="home-title">ProducTrack</div>
+  <div class="home-sub">Steel Production Log System</div>
+  <div class="role-grid">
+    <div class="role-card rc-w" onclick="goWorker()">
+      <div class="r-icon">👷</div>
+      <div class="r-label">Supervisor</div>
+      <div class="r-sub">Production Entry</div>
+    </div>
+    <div class="role-card rc-a" onclick="goPin()">
+      <div class="r-icon">⚙️</div>
+      <div class="r-label">Admin</div>
+      <div class="r-sub">Reports &amp; Settings</div>
+    </div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div class="screen" id="pin-screen">
+  <div style="font-size:56px;margin-bottom:12px">🔐</div>
+  <div style="font-size:22px;font-weight:800;margin-bottom:4px">Admin Access</div>
+  <div style="font-size:13px;color:var(--text3);margin-bottom:28px">Enter 4-digit PIN</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div>
+    <div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div>
+  </div>
+  <div style="color:var(--red);font-size:13px;min-height:20px;margin-bottom:14px;text-align:center" id="pin-err"></div>
+  <div class="pin-pad">
+    <div class="pk" onclick="pp('1')">1</div><div class="pk" onclick="pp('2')">2</div><div class="pk" onclick="pp('3')">3</div>
+    <div class="pk" onclick="pp('4')">4</div><div class="pk" onclick="pp('5')">5</div><div class="pk" onclick="pp('6')">6</div>
+    <div class="pk" onclick="pp('7')">7</div><div class="pk" onclick="pp('8')">8</div><div class="pk" onclick="pp('9')">9</div>
+    <div class="pk" onclick="pc()">CLR</div><div class="pk" onclick="pp('0')">0</div><div class="pk" onclick="pb()">⌫</div>
+  </div>
+  <button class="btn btn-ghost btn-full" onclick="goHome()" style="max-width:280px;margin-top:18px">← Back</button>
+</div>
+
+<!-- WORKER -->
+<div class="screen" id="worker-screen">
+  <div class="w-header">
+    <div>
+      <div style="font-size:17px;font-weight:800">👷 Supervisor Panel</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:2px">Production Entry</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="goHome()">🏠 Home</button>
+  </div>
+  <div class="w-nav">
+    <button class="wn-btn wn-rcv active" id="wnav-receive" onclick="wGo('receive')">
+      <div class="wi">📥</div><div>RECEIVE</div>
+    </button>
+    <button class="wn-btn wn-cc" id="wnav-coilctl" onclick="wGo('coilctl')">
+      <div class="wi">✂️</div><div>COIL→CTL</div>
+    </button>
+    <button class="wn-btn wn-cp" id="wnav-ctlpart" onclick="wGo('ctlpart')">
+      <div class="wi">📦</div><div>CTL→PART</div>
+    </button>
+    <button class="wn-btn" id="wnav-whistory" onclick="wGo('whistory')" style="background:linear-gradient(145deg,rgba(123,47,190,.2),rgba(90,24,154,.08));border:2px solid rgba(123,47,190,.35);color:var(--purple)">
+      <div class="wi">📋</div><div>HISTORY</div>
+    </button>
+  </div>
+  <div class="w-content">
+
+    <!-- RECEIVE -->
+    <div class="w-page active fade" id="wp-receive">
+      <p class="sec-title">What are you receiving?</p>
+      <div class="g2" style="margin-bottom:18px">
+        <button class="btn btn-teal" id="rt-coil" onclick="setRT('coil')" style="padding:20px 10px;font-size:16px;flex-direction:column;gap:6px;border-radius:18px"><span style="font-size:30px">🔩</span>COIL</button>
+        <button class="btn btn-ghost" id="rt-ctl" onclick="setRT('ctl')" style="padding:20px 10px;font-size:16px;flex-direction:column;gap:6px;border-radius:18px"><span style="font-size:30px">✂️</span>CTL</button>
+      </div>
+      <div id="rcv-coil-form" class="card" style="border-left:4px solid var(--teal)">
+        <p style="font-size:16px;font-weight:800;margin-bottom:16px">📥 Log Coil</p>
+        <div class="photo-box">
+          <div class="photo-title" style="color:var(--orange)">📸 Scan Packing Tag — AI Auto Fill</div>
+          <div id="cp-wrap" style="display:none;margin-bottom:10px"><img id="cp-img" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px"/></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label class="photo-label">📷 Camera &nbsp;|&nbsp; 🖼️ Gallery<input type="file" accept="image/*" id="cp-inp" style="display:none" onchange="onPhoto('coil',event)"/></label>
+            <button class="btn btn-orange btn-sm" id="cp-ai" onclick="runAI('coil')" style="display:none">✨ Detect</button>
+          </div>
+          <div class="ai-st" id="cp-st"></div>
+        </div>
+        <div class="g2">
+          <div class="field"><label>Width (mm)</label><input type="number" id="rcv-w" style="font-size:16px" placeholder="e.g. 776" oninput="autoMatchCoilSpec()"/></div>
+          <div class="field"><label>Thickness (mm)</label><input type="number" id="rcv-t" style="font-size:16px" placeholder="e.g. 0.4" oninput="autoMatchCoilSpec()"/></div>
+        </div>
+        <div id="spec-match" style="display:none;padding:12px 14px;border-radius:10px;font-size:14px;font-weight:700;margin-bottom:14px"></div>
+        <div class="field"><label>Net Weight (kg) *</label><input type="number" id="rcv-wt" style="font-size:22px;font-weight:800;padding:16px" placeholder="Weight in kg"/></div>
+        <div class="field"><label>Notes (optional)</label><input type="text" id="rcv-notes" placeholder="Any remarks"/></div>
+        <button class="btn btn-teal btn-full" style="font-size:17px;padding:16px" onclick="submitCoil()">✅ Log Coil</button>
+      </div>
+      <div id="rcv-ctl-form" class="card" style="border-left:4px solid var(--orange);display:none">
+        <p style="font-size:16px;font-weight:800;margin-bottom:16px">📥 Log CTL</p>
+        <div class="photo-box">
+          <div class="photo-title" style="color:var(--teal)">📸 Scan Packing Tag — AI Auto Fill</div>
+          <div id="ctp-wrap" style="display:none;margin-bottom:10px"><img id="ctp-img" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px"/></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label class="photo-label">📷 Camera &nbsp;|&nbsp; 🖼️ Gallery<input type="file" accept="image/*" id="ctp-inp" style="display:none" onchange="onPhoto('ctl',event)"/></label>
+            <button class="btn btn-teal btn-sm" id="ctp-ai" onclick="runAI('ctl')" style="display:none">✨ Detect</button>
+          </div>
+          <div class="ai-st" id="ctp-st"></div>
+        </div>
+        <div class="g3">
+          <div class="field"><label>Length (mm) *</label><input type="number" id="ctl-L" style="font-size:16px" oninput="ctlEst();autoMatchCtlSpec()"/></div>
+          <div class="field"><label>Width (mm) *</label><input type="number" id="ctl-W" style="font-size:16px" oninput="ctlEst();autoMatchCtlSpec()"/></div>
+          <div class="field"><label>Thick (mm) *</label><input type="number" id="ctl-T" style="font-size:16px" oninput="ctlEst();autoMatchCtlSpec()"/></div>
+        </div>
+        <div id="ctl-match" style="display:none;padding:12px 14px;border-radius:10px;font-size:14px;font-weight:700;margin-bottom:14px"></div>
+        <div class="field"><label>Net Weight (kg) *</label><input type="number" id="ctl-wt" style="font-size:22px;font-weight:800;padding:16px" oninput="ctlEst()" placeholder="Weight in kg"/></div>
+        <div id="ctl-est" style="display:none;padding:10px 14px;border-radius:10px;background:rgba(0,180,216,.1);border:1px solid rgba(0,180,216,.3);font-size:14px;color:var(--teal);margin-bottom:14px;font-weight:600"></div>
+        <div class="field"><label>Notes (optional)</label><input type="text" id="ctl-notes" placeholder="Any remarks"/></div>
+        <button class="btn btn-orange btn-full" style="font-size:17px;padding:16px" onclick="submitCtlRcv()">✅ Log CTL</button>
+      </div>
+    </div>
+
+    <!-- COIL→CTL -->
+    <div class="w-page fade" id="wp-coilctl">
+      <p class="sec-title">Tap a coil to produce CTL</p>
+      <div id="cc-list"></div>
+      <div id="cc-form" style="display:none" class="card" style="border-left:4px solid var(--orange)">
+        <button class="back-btn" onclick="ccBack()">← Back to coils</button>
+        <p style="font-size:17px;font-weight:800;margin-bottom:4px" id="cc-cname"></p>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px" id="cc-crem"></p>
+        <div class="field"><label style="font-size:15px">Select CTL to Produce *</label>
+          <select id="cc-ctl" onchange="ccOnCtl()" style="font-size:16px;padding:14px"><option value="">— Choose CTL —</option></select>
+        </div>
+        <div id="cc-ctl-info" style="display:none;padding:10px 14px;border-radius:10px;background:rgba(255,107,53,.1);border:1px solid rgba(255,107,53,.3);font-size:13px;color:var(--orange);margin-bottom:14px"></div>
+        <div class="field"><label style="font-size:15px">How many pieces? *</label>
+          <input type="number" id="cc-cnt" min="1" style="font-size:26px;font-weight:800;padding:16px;text-align:center" placeholder="0" oninput="ccCalc()"/>
+        </div>
+        <div id="cc-sum" style="display:none;margin-bottom:16px"></div>
+        <button class="btn btn-orange btn-full" style="font-size:17px;padding:16px" onclick="submitCC()">✅ Confirm Production</button>
+      </div>
+    </div>
+
+    <!-- CTL→PART -->
+    <div class="w-page fade" id="wp-ctlpart">
+      <p class="sec-title">Tap a CTL to produce parts</p>
+      <div id="cp-list"></div>
+      <div id="cp-form" style="display:none" class="card" style="border-left:4px solid var(--green)">
+        <button class="back-btn" onclick="cpBack()">← Back to CTLs</button>
+        <p style="font-size:17px;font-weight:800;margin-bottom:4px" id="cp-cname"></p>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px" id="cp-cavail"></p>
+        <div class="field"><label style="font-size:15px">Select Part *</label>
+          <select id="cp-part" style="font-size:16px;padding:14px"><option value="">— Choose part —</option></select>
+        </div>
+        <div class="field"><label style="font-size:15px">How many pieces? *</label>
+          <input type="number" id="cp-cnt" min="1" style="font-size:26px;font-weight:800;padding:16px;text-align:center" placeholder="0"/>
+        </div>
+        <button class="btn btn-green btn-full" style="font-size:17px;padding:16px" onclick="submitCP()">✅ Confirm Production</button>
+      </div>
+    </div>
+
+    <!-- WORKER HISTORY -->
+    <div class="w-page fade" id="wp-whistory">
+      <p class="sec-title">Production History</p>
+      <div style="margin-bottom:10px">
+        <input type="text" id="wh-search" placeholder="🔍 Search…" oninput="renderWHist()"/>
+      </div>
+      <div class="hf-row" id="wh-filters">
+        <button class="hf active" id="whf-all" onclick="setWHF('all')">All</button>
+        <button class="hf" id="whf-coil-receive" onclick="setWHF('coil-receive')">Coil In</button>
+        <button class="hf" id="whf-ctl-receive" onclick="setWHF('ctl-receive')">CTL In</button>
+        <button class="hf" id="whf-coil-ctl" onclick="setWHF('coil-ctl')">Coil→CTL</button>
+        <button class="hf" id="whf-ctl-part" onclick="setWHF('ctl-part')">CTL→Part</button>
+      </div>
+      <div id="wh-list"></div>
+    </div>
+
+  </div><!-- /w-content -->
+</div><!-- /worker-screen -->
+
+<div class="screen" id="admin-screen">
+  <div class="a-header">
+    <div style="font-size:17px;font-weight:800">⚙️ Admin Panel</div>
+    <button class="btn btn-ghost btn-sm" onclick="goHome()">🏠 Home</button>
+  </div>
+  <div style="padding:6px 16px 0;display:flex;justify-content:flex-end;background:var(--dark2)"><span id="sync-badge" style="font-size:11px;color:var(--text2)"></span></div>
+  <div class="a-nav">
+    <button class="an-btn active" id="anav-dash" onclick="aGo('dash')">📊 Dashboard</button>
+    <button class="an-btn" id="anav-wip" onclick="aGo('wip')">📦 WIP</button>
+    <button class="an-btn" id="anav-history" onclick="aGo('history')">📋 History</button>
+    <button class="an-btn" id="anav-photos" onclick="aGo('photos')">📷 Photos</button>
+    <button class="an-btn" id="anav-settings" onclick="aGo('settings')">🔧 Settings</button>
+  </div>
+  <div class="a-content">
+    <div class="a-page active fade" id="ap-dash">
+      <div id="notif-area"></div>
+      <p class="sec-title">Current WIP</p>
+      <div class="stat-grid" id="dash-stats"></div>
+      <p class="sec-title">Recent Activity</p>
+      <div id="dash-recent"></div>
+    </div>
+    <div class="a-page fade" id="ap-wip">
+      <p class="sec-title">WIP — Coils</p><div id="aw-coils"></div>
+      <p class="sec-title">WIP — CTLs</p><div id="aw-ctls"></div>
+      <p class="sec-title">WIP — Parts</p><div id="aw-parts"></div>
+    </div>
+    <div class="a-page fade" id="ap-history">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <p class="sec-title" style="margin:0">History</p>
+        <button class="btn btn-green btn-sm" onclick="exportCSV()">⬇️ Export Excel</button>
+      </div>
+      <input type="text" id="h-search" placeholder="🔍 Search…" oninput="renderHist()" style="margin-bottom:10px"/>
+      <div class="hf-row">
+        <button class="hf active" id="hf-all" onclick="setHF('all')">All</button>
+        <button class="hf" id="hf-coil-receive" onclick="setHF('coil-receive')">Coil In</button>
+        <button class="hf" id="hf-ctl-receive" onclick="setHF('ctl-receive')">CTL In</button>
+        <button class="hf" id="hf-coil-ctl" onclick="setHF('coil-ctl')">Coil→CTL</button>
+        <button class="hf" id="hf-ctl-part" onclick="setHF('ctl-part')">CTL→Part</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <input type="date" id="h-from" oninput="renderHist()" style="flex:1;min-width:130px;font-size:13px;padding:8px 10px"/>
+        <input type="date" id="h-to" oninput="renderHist()" style="flex:1;min-width:130px;font-size:13px;padding:8px 10px"/>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('h-from').value='';document.getElementById('h-to').value='';renderHist()">✕ Clear</button>
+      </div>
+      <div class="tbl-wrap" id="h-table"></div>
+    </div>
+    <div class="a-page fade" id="ap-photos">
+      <p class="sec-title">Photo Review — Pending Verification</p>
+      <div id="photo-list"></div>
+    </div>
+    <div class="a-page fade" id="ap-settings">
+      <div class="at-row">
+        <button class="at active" id="at-specs" onclick="setAT('specs')">🔩 Coil Specs</button>
+        <button class="at" id="at-ctls" onclick="setAT('ctls')">✂️ CTL Defs</button>
+        <button class="at" id="at-parts" onclick="setAT('parts')">📦 Parts</button>
+        <button class="at" id="at-min" onclick="setAT('min')">🔔 Min WIP</button>
+        <button class="at" id="at-cloud" onclick="setAT('cloud')">☁️ Cloud</button>
+      </div>
+      <div id="as-specs"></div>
+      <div id="as-ctls" style="display:none"></div>
+      <div id="as-parts" style="display:none"></div>
+      <div id="as-min" style="display:none"></div>
+      <div id="as-cloud" style="display:none">
+        <div class="card" style="border-left:4px solid var(--teal)">
+          <p style="font-size:15px;font-weight:800;margin-bottom:4px">☁️ Firebase Cloud Storage</p>
+          <p style="font-size:13px;color:var(--text2);margin-bottom:16px">Data syncs across all devices in real time. Free Firebase account supports thousands of daily operations.</p>
+          <div id="cloud-status-box" style="padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:14px;display:none"></div>
+          <p style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--text2)">HOW TO SET UP (free, 5 minutes):</p>
+          <ol style="font-size:12px;color:var(--text2);line-height:1.8;padding-left:18px;margin-bottom:16px">
+            <li>Go to <strong>console.firebase.google.com</strong></li>
+            <li>Create a project → Add a Web App</li>
+            <li>Go to <strong>Firestore Database</strong> → Create database (Start in test mode)</li>
+            <li>Copy your <strong>Firebase config</strong> JSON and paste below</li>
+          </ol>
+          <div class="field"><label style="font-size:13px">Firebase Config JSON</label>
+            <textarea id="fb-config-inp" rows="8" style="font-family:monospace;font-size:12px;width:100%;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px;color:var(--text);resize:vertical" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "projectId": "...",
+  "storageBucket": "...",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-teal" onclick="saveCloudConfig()" style="flex:1">💾 Save &amp; Connect</button>
+            <button class="btn btn-ghost" onclick="manualSync()" style="flex:1">🔄 Sync Now</button>
+            <button class="btn" style="flex:1;background:var(--red);color:#fff" onclick="clearCloudConfig()">🗑️ Disconnect</button>
+          </div>
+          <p style="font-size:11px;color:var(--green);margin-top:12px;text-align:center">✅ Once you Save &amp; Connect here, <strong>all other devices auto-sync</strong> — workers need zero setup.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const ADMIN_PIN='9632';
+const RHO=7850;
+const DEF={
+  coilSpecs:[{id:'sp1',name:'776\u00d70.4 Standard',width:776,thickness:0.4}],
+  ctlDefs:[
+    {id:'cd1',specId:'sp1',name:'CTL-1',L:1283,W:767,T:0.4,scrapL:1283,scrapW:8,scrapT:0.4},
+    {id:'cd2',specId:'sp1',name:'CTL-2',L:1553,W:767,T:0.4,scrapL:1553,scrapW:8,scrapT:0.4}
+  ],
+  partDefs:[{id:'pd1',ctlId:'cd1',name:'GT340'},{id:'pd2',ctlId:'cd2',name:'GT440'}],
+  minWip:{coils:0,ctls:{},parts:{}},
+  wipCoils:[],wipCtls:[],wipParts:[],history:[]
+};
+let S=JSON.parse(JSON.stringify(DEF));
+let _db=null;
+
+// ── EMBEDDED CONFIG (Admin edits this — all devices auto-use it) ──────────────
+// This config is stored in Firebase itself so ALL devices share it automatically.
+// Only Admin needs to paste config here once. Workers open the same file and
+// get cloud sync without touching any settings.
+const EMBEDDED_CONFIG = {
+  apiKey: "AIzaSyBs5svkXTSFnAWukf0I4YZ38Y1QWJWDF4s",
+  authDomain: "gen-lang-client-0811247443.firebaseapp.com",
+  projectId: "gen-lang-client-0811247443",
+  storageBucket: "gen-lang-client-0811247443.firebasestorage.app",
+  messagingSenderId: "679964938410",
+  appId: "1:679964938410:web:a435e25ba8cc618cf480d3"
+};
+// ─────────────────────────────────────────────────────────────────────────────
+
+function getFirebaseConfig(){
+  // Priority 1: config embedded in this HTML file (set by admin, works for everyone)
+  if(EMBEDDED_CONFIG && EMBEDDED_CONFIG.projectId) return EMBEDDED_CONFIG;
+  // Priority 2: locally saved config (legacy / manual override)
+  const raw=localStorage.getItem('pt_fb_config');
+  if(raw){try{const c=JSON.parse(raw);if(c.projectId)return c;}catch(e){}}
+  return null;
+}
+
+function initFirebase(){
+  const cfg=getFirebaseConfig();
+  if(!cfg)return false;
+  try{
+    if(firebase.apps.length)firebase.apps.forEach(a=>a.delete());
+    firebase.initializeApp(cfg);
+    _db=firebase.firestore();
+    return true;
+  }catch(e){console.error('Firebase init:',e);return false;}
+}
+
+function setSyncBadge(msg,ok){
+  const el=document.getElementById('sync-badge');
+  if(!el)return;
+  el.textContent=msg;
+  el.style.color=ok?'var(--green)':ok===false?'var(--red)':'var(--text2)';
+}
+
+async function saveToCloud(){
+  if(!_db){setSyncBadge('☁️ Local only',null);return;}
+  try{
+    await _db.collection('productrack').doc('workspace').set({data:JSON.stringify(S),updatedAt:Date.now()});
+    const t=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    setSyncBadge('✅ Synced '+t,true);
+    setCloudStatusBox('✅ Last sync: '+t,'var(--green)','rgba(6,214,160,.1)');
+  }catch(e){
+    setSyncBadge('⚠️ Sync failed',false);
+    setCloudStatusBox('❌ Sync error: '+e.message,'var(--red)','rgba(239,71,111,.1)');
+    console.error('Cloud save:',e);
+  }
+}
+
+async function loadFromCloud(){
+  if(!_db)return false;
+  try{
+    const snap=await _db.collection('productrack').doc('workspace').get();
+    if(snap.exists){
+      const p=JSON.parse(snap.data().data);
+      S={...DEF,...p};
+      try{localStorage.setItem('pt_v4',JSON.stringify(S));}catch(e){}
+      setSyncBadge('✅ Loaded from cloud',true);
+      return true;
+    }
+  }catch(e){console.error('Cloud load:',e);}
+  return false;
+}
+
+function loadS(){try{const r=localStorage.getItem('pt_v4');if(r){const p=JSON.parse(r);S={...DEF,...p};}}catch(e){}}
+
+function saveS(){
+  try{localStorage.setItem('pt_v4',JSON.stringify(S));}catch(e){toast('Storage full','e');}
+  saveToCloud();
+}
+
+function setCloudStatusBox(msg,color,bg){
+  const el=document.getElementById('cloud-status-box');
+  if(!el)return;
+  el.style.display='block';el.style.color=color;el.style.background=bg;
+  el.style.border='1px solid '+color.replace(')',', .4)').replace('var(--','rgba(').replace('green','6,214,160').replace('red','239,71,111');
+  el.textContent=msg;
+}
+
+async function saveCloudConfig(){
+  const raw=document.getElementById('fb-config-inp').value.trim();
+  if(!raw)return toast('Paste your Firebase config JSON','e');
+  try{
+    const cfg=JSON.parse(raw);
+    if(!cfg.projectId||!cfg.apiKey)return toast('Invalid config — missing projectId or apiKey','e');
+    firebase.apps.forEach(app=>app.delete());
+    _db=null;
+    localStorage.setItem('pt_fb_config',JSON.stringify(cfg));
+    if(initFirebase()){
+      setCloudStatusBox('🔄 Connecting and uploading data...','var(--teal)','rgba(0,180,216,.1)');
+      // Store config in Firestore so ALL devices load it automatically
+      try{await _db.collection('productrack').doc('__config__').set({firebaseConfig:JSON.stringify(cfg),updatedAt:Date.now()});}
+      catch(e){console.warn('Config store warn:',e);}
+      await saveToCloud();
+      setCloudStatusBox('✅ Connected! All devices will auto-sync — no setup needed on other devices.','var(--green)','rgba(6,214,160,.1)');
+      toast('Cloud connected! Other devices auto-sync ✅');
+    } else {
+      toast('Config saved but connection failed — check config','e');
+    }
+  }catch(e){toast('Invalid JSON — check formatting','e');}
+}
+
+function clearCloudConfig(){
+  if(!confirm('Disconnect cloud? Data stays in Firebase but this device will use local storage only.'))return;
+  localStorage.removeItem('pt_fb_config');
+  firebase.apps.forEach(app=>app.delete());
+  _db=null;
+  document.getElementById('fb-config-inp').value='';
+  setCloudStatusBox('☁️ Disconnected — using local storage','var(--text2)','rgba(255,255,255,.05)');
+  setSyncBadge('☁️ Local only',null);
+  toast('Cloud disconnected');
+}
+
+function manualSync(){
+  if(!_db)return toast('Connect Firebase first in Settings → Cloud','e');
+  setSyncBadge('🔄 Syncing...', null);
+  saveToCloud().then(()=>toast('Synced to cloud!'));
+}
+
+async function initApp(){
+  loadS();
+  if(initFirebase()){
+    setSyncBadge('🔄 Loading...', null);
+    const loaded=await loadFromCloud();
+    if(!loaded)setSyncBadge('☁️ Connected, no cloud data yet',null);
+    const inp=document.getElementById('fb-config-inp');
+    if(inp){const raw=localStorage.getItem('pt_fb_config');if(raw)inp.value=JSON.stringify(JSON.parse(raw),null,2);}
+  } else {
+    // No local config — try to bootstrap from a known projectId via Firestore
+    // This allows other devices to auto-connect without any manual setup
+    setSyncBadge('🔄 Auto-connecting...', null);
+    try{
+      await bootstrapFromCloud();
+    }catch(e){
+      setSyncBadge('☁️ Local only',null);
+    }
+  }
+  checkAlerts();
+}
+
+// Tries to fetch config from Firestore using a temporary app instance
+// Only works if EMBEDDED_CONFIG is set or a projectId is known
+async function bootstrapFromCloud(){
+  // Try each known project hint (add yours here)
+  const hints=[
+    {projectId:'gen-lang-client-0811247443',apiKey:'AIzaSyBs5svkXTSFnAWukf0I4YZ38Y1QWJWDF4s',
+     authDomain:'gen-lang-client-0811247443.firebaseapp.com',
+     storageBucket:'gen-lang-client-0811247443.firebasestorage.app',
+     messagingSenderId:'679964938410',
+     appId:'1:679964938410:web:a435e25ba8cc618cf480d3'}
+  ];
+  for(const hint of hints){
+    try{
+      firebase.apps.forEach(a=>{try{a.delete();}catch(e){}});
+      firebase.initializeApp(hint);
+      const tmpDb=firebase.firestore();
+      const snap=await tmpDb.collection('productrack').doc('__config__').get();
+      if(snap.exists&&snap.data().firebaseConfig){
+        const cfg=JSON.parse(snap.data().firebaseConfig);
+        localStorage.setItem('pt_fb_config',JSON.stringify(cfg));
+        firebase.apps.forEach(a=>{try{a.delete();}catch(e){}});
+        _db=null;
+        if(initFirebase()){
+          setSyncBadge('🔄 Loading cloud data...', null);
+          const loaded=await loadFromCloud();
+          setSyncBadge(loaded?'✅ Auto-synced':'☁️ Connected',loaded);
+          return;
+        }
+      }
+    }catch(e){console.log('Bootstrap attempt failed:',e);}
+  }
+  setSyncBadge('☁️ Local only',null);
+}
+
+initApp();
+
+function uw(L,W,T){return (L/1000)*(W/1000)*(T/1000)*RHO;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function now(){return new Date().toISOString();}
+function fmtD(d){return new Date(d).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function fmtW(kg){if(!kg&&kg!==0)return'—';return kg>=1000?(kg/1000).toFixed(3)+' T':Number(kg).toFixed(2)+' kg';}
+function fmtN(n){return Number(n).toFixed(4);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+let _tt;
+function toast(msg,type='s'){
+  const el=document.getElementById('toast');
+  el.textContent=(type==='s'?'✅ ':type==='e'?'❌ ':'⚠️ ')+msg;
+  el.className='show '+type;clearTimeout(_tt);
+  _tt=setTimeout(()=>el.className='',3200);
+}
+
+function showSc(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function goHome(){showSc('home-screen');}
+function goPin(){_pin='';updDots();document.getElementById('pin-err').textContent='';showSc('pin-screen');}
+function goWorker(){showSc('worker-screen');wGo('receive');initRcv();buildCCList();buildCPList();}
+function goAdmin(){showSc('admin-screen');aGo('dash');}
+
+let _pin='';
+function pp(d){if(_pin.length>=4)return;_pin+=d;updDots();if(_pin.length===4){if(_pin===ADMIN_PIN){setTimeout(goAdmin,200);}else{document.getElementById('pin-err').textContent='Wrong PIN';setTimeout(()=>{_pin='';updDots();document.getElementById('pin-err').textContent='';},1000);}}}
+function pb(){_pin=_pin.slice(0,-1);updDots();}
+function pc(){_pin='';updDots();}
+function updDots(){for(let i=0;i<4;i++)document.getElementById('pd'+i).classList.toggle('on',i<_pin.length);}
+
+function wGo(id){
+  document.querySelectorAll('.w-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.wn-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('wp-'+id).classList.add('active');
+  document.getElementById('wnav-'+id).classList.add('active');
+  if(id==='coilctl')buildCCList();
+  if(id==='ctlpart')buildCPList();
+  if(id==='whistory')renderWHist();
+}
+
+function aGo(id){
+  document.querySelectorAll('.a-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.an-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('ap-'+id).classList.add('active');
+  document.getElementById('anav-'+id).classList.add('active');
+  if(id==='dash')renderDash();
+  if(id==='wip')renderAWip();
+  if(id==='history'){renderHist();setHF(curHF);}
+  if(id==='photos')renderPhotos();
+  if(id==='settings')setAT(curAT);
+}
+
+function checkNotifs(){
+  const a=[];const mw=S.minWip||{coils:0,ctls:{},parts:{}};
+  if(mw.coils&&S.wipCoils.length<mw.coils)a.push('🔩 WIP Coils: '+S.wipCoils.length+' (min: '+mw.coils+') — LOW');
+  S.ctlDefs.forEach(d=>{const min=Number(mw.ctls&&mw.ctls[d.id]||0);if(!min)return;const wip=S.wipCtls.find(c=>c.L===d.L&&c.W===d.W&&c.T===d.T);const cnt=wip?wip.count:0;if(cnt<min)a.push('✂️ '+d.name+': '+cnt+' pcs (min: '+min+') — LOW');});
+  S.partDefs.forEach(p=>{const min=Number(mw.parts&&mw.parts[p.id]||0);if(!min)return;const wip=S.wipParts.find(x=>x.partId===p.id);const cnt=wip?wip.count:0;if(cnt<min)a.push('📦 '+p.name+': '+cnt+' pcs (min: '+min+') — LOW');});
+  return a;
+}
+
+function renderDash(){
+  const na=document.getElementById('notif-area');
+  const alerts=checkNotifs();
+  na.innerHTML=alerts.map(a=>'<div class="notif-banner"><span style="font-size:20px">🔔</span><span style="color:var(--yellow);font-size:13px;font-weight:600">'+esc(a)+'</span></div>').join('');
+  const tcw=S.wipCoils.reduce((a,c)=>a+c.remainingWeight,0);
+  const tctl=S.wipCtls.reduce((a,c)=>a+c.count,0);
+  const tpts=S.wipParts.reduce((a,c)=>a+c.count,0);
+  document.getElementById('dash-stats').innerHTML=
+    '<div class="stat-card sc-o"><div style="font-size:11px;color:var(--text2);font-weight:600;margin-bottom:6px">🔩 WIP Coils</div><div style="font-size:24px;font-weight:800">'+S.wipCoils.length+'</div><div style="font-size:11px;color:var(--text3);margin-top:4px">'+fmtW(tcw)+'</div></div>'+
+    '<div class="stat-card sc-t"><div style="font-size:11px;color:var(--text2);font-weight:600;margin-bottom:6px">✂️ WIP CTLs</div><div style="font-size:24px;font-weight:800">'+tctl+'</div><div style="font-size:11px;color:var(--text3);margin-top:4px">'+S.wipCtls.length+' types</div></div>'+
+    '<div class="stat-card sc-g"><div style="font-size:11px;color:var(--text2);font-weight:600;margin-bottom:6px">📦 WIP Parts</div><div style="font-size:24px;font-weight:800">'+tpts+'</div><div style="font-size:11px;color:var(--text3);margin-top:4px">'+S.wipParts.length+' types</div></div>'+
+    '<div class="stat-card sc-p"><div style="font-size:11px;color:var(--text2);font-weight:600;margin-bottom:6px">📋 Total Logs</div><div style="font-size:24px;font-weight:800">'+S.history.length+'</div><div style="font-size:11px;color:var(--text3);margin-top:4px">all time</div></div>';
+  const rec=[...S.history].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);
+  const cl={'coil-receive':'b-orange','ctl-receive':'b-teal','coil-ctl':'b-green','ctl-part':'b-purple'};
+  document.getElementById('dash-recent').innerHTML=rec.length
+    ?'<div class="tbl-wrap"><table><thead><tr><th>Type</th><th>Summary</th><th>Date</th></tr></thead><tbody>'+
+      rec.map(h=>'<tr><td><span class="badge '+(cl[h.type]||'b-yellow')+'">'+h.type+'</span></td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(h.summary)+'</td><td style="white-space:nowrap;color:var(--text3);font-size:12px">'+fmtD(h.date)+'</td></tr>').join('')+
+      '</tbody></table></div>'
+    :'<div class="empty"><div class="empty-icon">📭</div><p>No activity yet</p></div>';
+}
+
+function renderAWip(){
+  const alerts=checkNotifs();
+  const cc=document.getElementById('aw-coils');
+  if(!S.wipCoils.length){cc.innerHTML='<div class="empty"><div class="empty-icon">🔩</div><p>No coils in WIP</p></div>';}
+  else cc.innerHTML=S.wipCoils.map(c=>{
+    const pct=Math.min(100,(c.remainingWeight/c.netWeight*100)).toFixed(0);
+    const low=alerts.some(a=>a.includes('WIP Coils'));
+    return '<div class="wip-card '+(low?'wc-r':'wc-o')+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'+
+      '<div style="flex:1"><div style="font-weight:800;font-size:15px">🔩 '+esc(c.specName)+'</div>'+
+      (()=>{const sp=S.coilSpecs.find(s=>s.id===c.specId);return sp&&sp.partCode?'<span class="badge b-orange" style="display:inline-block;margin-top:3px">'+esc(sp.partCode)+'</span>':'';})()+
+      '<div style="font-size:12px;color:var(--text2);margin-top:2px">W:'+c.width+'mm | T:'+c.thickness+'mm</div>'+
+      (c.photoFlag?'<span class="badge b-yellow" style="margin-top:4px;display:inline-block">📷 Review</span>':'')+
+      '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:3px"><span>Remaining</span><span>'+fmtW(c.remainingWeight)+' ('+pct+'%)</span></div>'+
+      '<div class="prog-wrap"><div class="prog-bar" style="width:'+pct+'%;background:'+(pct>60?'var(--green)':pct>30?'var(--yellow)':'var(--red)')+'"></div></div></div></div>'+
+      '<div style="display:flex;flex-direction:column;gap:6px">'+
+      '<button class="btn btn-ghost btn-sm" onclick="ewc(\''+c.id+'\')">✏️</button>'+
+      '<button class="btn btn-red btn-sm" onclick="dwc(\''+c.id+'\')">🗑</button></div></div></div>';
+  }).join('');
+
+  const ct=document.getElementById('aw-ctls');
+  if(!S.wipCtls.length){ct.innerHTML='<div class="empty"><div class="empty-icon">✂️</div><p>No CTLs in WIP</p></div>';}
+  else ct.innerHTML=S.wipCtls.map(c=>{
+    const def=S.ctlDefs.find(d=>d.L===c.L&&d.W===c.W&&d.T===c.T);
+    const min=def?(Number(S.minWip&&S.minWip.ctls&&S.minWip.ctls[def.id]||0)):0;
+    const low=min&&c.count<min;
+    return '<div class="wip-card '+(low?'wc-r':'wc-t')+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'+
+      '<div style="flex:1"><div style="font-weight:800;font-size:15px">✂️ '+esc(c.name||c.L+'x'+c.W+'x'+c.T)+'</div>'+
+      (()=>{return def&&def.partCode?'<span class="badge b-teal" style="display:inline-block;margin-top:3px">'+esc(def.partCode)+'</span>':'';})()+
+      '<div style="font-size:12px;color:var(--text2)">'+c.L+'x'+c.W+'x'+c.T+'mm | '+fmtN(c.unitWeight||uw(c.L,c.W,c.T))+' kg/pc</div>'+
+      (low?'<span class="badge b-red" style="margin-top:4px;display:inline-block">🔔 Below Min ('+min+' pcs)</span>':'')+
+      '</div><div style="text-align:right"><div style="font-size:26px;font-weight:800;color:var(--teal)">'+c.count+'</div><div style="font-size:11px;color:var(--text3)">pcs</div>'+
+      '<div style="display:flex;gap:5px;margin-top:4px">'+
+      '<button class="btn btn-ghost btn-sm" onclick="ect(\''+c.id+'\')">✏️</button>'+
+      '<button class="btn btn-red btn-sm" onclick="dct(\''+c.id+'\')">🗑</button></div></div></div></div>';
+  }).join('');
+
+  const pp=document.getElementById('aw-parts');
+  if(!S.wipParts.length){pp.innerHTML='<div class="empty"><div class="empty-icon">📦</div><p>No parts in WIP</p></div>';}
+  else pp.innerHTML=S.wipParts.map(p=>{
+    const def=S.partDefs.find(d=>d.id===p.partId);
+    const min=def?(Number(S.minWip&&S.minWip.parts&&S.minWip.parts[def.id]||0)):0;
+    const low=min&&p.count<min;
+    return '<div class="wip-card '+(low?'wc-r':'wc-g')+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'+
+      '<div style="flex:1"><div style="font-weight:800;font-size:15px">📦 '+esc(p.name)+'</div>'+
+      (def&&def.partCode?'<span class="badge b-green" style="display:inline-block;margin-top:3px">'+esc(def.partCode)+'</span>':'')+
+      (low?'<span class="badge b-red" style="margin-top:4px;display:inline-block">🔔 Below Min ('+min+' pcs)</span>':'')+
+      '</div><div style="text-align:right"><div style="font-size:26px;font-weight:800;color:var(--green)">'+p.count+'</div><div style="font-size:11px;color:var(--text3)">pcs</div>'+
+      '<div style="display:flex;gap:5px;margin-top:4px">'+
+      '<button class="btn btn-ghost btn-sm" onclick="ept(\''+p.id+'\')">✏️</button>'+
+      '<button class="btn btn-red btn-sm" onclick="dpt(\''+p.id+'\')">🗑</button></div></div></div></div>';
+  }).join('');
+}
+
+function ewc(id){const c=S.wipCoils.find(x=>x.id===id);if(!c)return;const v=prompt('Edit remaining weight (kg) for "'+c.specName+'":\nCurrent: '+c.remainingWeight);if(v===null)return;const n=parseFloat(v);if(isNaN(n)||n<0)return toast('Invalid','e');c.remainingWeight=n;if(!c.remainingWeight)S.wipCoils=S.wipCoils.filter(x=>x.id!==id);saveS();renderAWip();toast('Updated');}
+function dwc(id){if(!confirm('Remove coil from WIP?'))return;S.wipCoils=S.wipCoils.filter(x=>x.id!==id);saveS();renderAWip();toast('Deleted');}
+function ect(id){const c=S.wipCtls.find(x=>x.id===id);if(!c)return;const v=prompt('Edit count for "'+c.name+'":\nCurrent: '+c.count+' pcs');if(v===null)return;const n=parseInt(v);if(isNaN(n)||n<0)return toast('Invalid','e');c.count=n;if(!c.count)S.wipCtls=S.wipCtls.filter(x=>x.id!==id);saveS();renderAWip();toast('Updated');}
+function dct(id){if(!confirm('Remove CTL?'))return;S.wipCtls=S.wipCtls.filter(x=>x.id!==id);saveS();renderAWip();toast('Deleted');}
+function ept(id){const p=S.wipParts.find(x=>x.id===id);if(!p)return;const v=prompt('Edit count for "'+p.name+'":\nCurrent: '+p.count+' pcs');if(v===null)return;const n=parseInt(v);if(isNaN(n)||n<0)return toast('Invalid','e');p.count=n;if(!p.count)S.wipParts=S.wipParts.filter(x=>x.id!==id);saveS();renderAWip();toast('Updated');}
+function dpt(id){if(!confirm('Remove part?'))return;S.wipParts=S.wipParts.filter(x=>x.id!==id);saveS();renderAWip();toast('Deleted');}
+
+let curHF='all';
+function setHF(f){curHF=f;document.querySelectorAll('.hf').forEach(b=>b.classList.remove('active'));const el=document.getElementById('hf-'+f);if(el)el.classList.add('active');renderHist();}
+
+function renderHist(){
+  const search=(document.getElementById('h-search').value||'').toLowerCase();
+  const from=document.getElementById('h-from').value;
+  const to=document.getElementById('h-to').value;
+  let items=[...S.history].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(curHF!=='all')items=items.filter(h=>h.type===curHF);
+  if(search)items=items.filter(h=>(h.summary||'').toLowerCase().includes(search)||(h.notes||'').toLowerCase().includes(search));
+  if(from)items=items.filter(h=>h.date>=from);
+  if(to)items=items.filter(h=>h.date<=to+'T23:59:59');
+  const tbl=document.getElementById('h-table');
+  if(!items.length){tbl.innerHTML='<div class="empty"><div class="empty-icon">📭</div><p>No records</p></div>';return;}
+
+  // helper to look up part code
+  function coilCode(specId,specName){const s=S.coilSpecs.find(x=>x.id===specId||x.name===specName);return s&&s.partCode?s.partCode:'';}
+  function ctlCode(name){const s=S.ctlDefs.find(x=>x.name===name||(x.L+'x'+x.W+'x'+x.T)===name);return s&&s.partCode?s.partCode:'';}
+  function partCode(name){const s=S.partDefs.find(x=>x.name===name);return s&&s.partCode?s.partCode:'';}
+  function badge(code,cls){return code?'<span class="badge '+cls+'" style="font-size:10px;display:block;margin-top:3px">'+esc(code)+'</span>':'';}
+  function cell(v){return v!==null&&v!==undefined&&v!==''?v:'<span style="color:var(--text3)">—</span>';}
+  function fmtPh(v){if(v===undefined||v===null||v==='')return '<span style="color:var(--text3)">—</span>';const n=parseFloat(v);if(isNaN(n))return '<span style="color:var(--text3)">—</span>';return '<span style="color:'+(n<0?'var(--red)':n>0?'var(--yellow)':'var(--text3)')+'">'+fmtW(n)+'</span>';}
+
+  const rows=items.map((h,i)=>{
+    const d=h.data||{};
+    let fromName='',fromCode='',netWt='',toName='',toCode='',partWt='',qty='',scrapWt='',phantomWt='',typeLabel='',typeCls='';
+
+    if(h.type==='coil-receive'){
+      typeLabel='🔩 Coil In';typeCls='b-orange';
+      fromName='📥 Incoming';fromCode='';
+      netWt=fmtW(d.netWeight||0);
+      toName=esc(d.specName||'');toCode=badge(coilCode(d.specId,d.specName),'b-orange');
+    } else if(h.type==='ctl-receive'){
+      typeLabel='✂️ CTL In';typeCls='b-teal';
+      fromName='📥 Incoming';fromCode='';
+      netWt=fmtW(d.nw||0);
+      const cDef=S.ctlDefs.find(x=>Math.abs(x.L-(d.L||0))<=2&&Math.abs(x.W-(d.W||0))<=2&&Math.abs(x.T-(d.T||0))<=0.05);
+      toName=esc(cDef&&cDef.name?cDef.name:(d.L+'x'+d.W+'x'+d.T));toCode=badge(cDef&&cDef.partCode?cDef.partCode:'','b-teal');
+      qty=(d.cnt||0)+' pcs';
+    } else if(h.type==='coil-ctl'){
+      typeLabel='⚙️ Coil→CTL';typeCls='b-green';
+      fromName=esc(d.coilSpec||'');fromCode=badge(coilCode(null,d.coilSpec),'b-orange');
+      netWt=fmtW(d.coilWeightBefore||0);
+      toName=esc(d.ctlName||'');toCode=badge(ctlCode(d.ctlName),'b-teal');
+      partWt=fmtW(d.partWeight||0);qty=(d.count||0)+' pcs';scrapWt=fmtW(d.scrapWeight||0);phantomWt=fmtPh(d.phantomWeight);
+    } else if(h.type==='ctl-part'){
+      typeLabel='📦 CTL→Part';typeCls='b-purple';
+      fromName=esc(d.ctlName||'');fromCode=badge(ctlCode(d.ctlName),'b-teal');
+      toName=esc(d.partName||'');toCode=badge(partCode(d.partName),'b-green');
+      qty=(d.count||0)+' pcs';
+    }
+
+    return '<tr>'+
+      '<td style="color:var(--text3);font-size:11px">'+(items.length-i)+'</td>'+
+      '<td><span class="badge '+typeCls+'" style="white-space:nowrap;font-size:11px">'+typeLabel+'</span></td>'+
+      '<td style="min-width:110px"><div style="font-weight:600;font-size:13px">'+fromName+'</div>'+fromCode+'</td>'+
+      '<td style="white-space:nowrap;font-weight:600;color:var(--teal)">'+cell(netWt)+'</td>'+
+      '<td style="min-width:110px"><div style="font-weight:600;font-size:13px">'+toName+'</div>'+toCode+'</td>'+
+      '<td style="white-space:nowrap;font-weight:600;color:var(--green)">'+cell(partWt)+'</td>'+
+      '<td style="white-space:nowrap;font-weight:600;color:var(--orange)">'+cell(qty)+'</td>'+
+      '<td style="white-space:nowrap;font-weight:600;color:var(--yellow)">'+cell(scrapWt)+'</td>'+
+      '<td style="white-space:nowrap;font-weight:600">'+phantomWt+'</td>'+
+      '<td style="white-space:nowrap;color:var(--text3);font-size:11px">'+fmtD(h.date)+'</td>'+
+      '<td>'+(h.photo?'<img src="'+h.photo+'" style="width:38px;height:38px;object-fit:cover;border-radius:6px;cursor:pointer" onclick="viewPh(\''+h.id+'\')" />':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td style="white-space:nowrap">'+(h.notes?'<span style="font-size:11px;color:var(--text2);max-width:100px;display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:middle">'+esc(h.notes)+'</span> ':'')+'<button class="btn btn-ghost btn-sm" onclick="editH(\''+h.id+'\')" title="Edit notes">✏️</button></td>'+
+      '<td><button class="btn btn-red btn-sm" onclick="delH(\''+h.id+'\')">🗑</button></td>'+
+    '</tr>';
+  }).join('');
+
+  tbl.innerHTML='<table style="min-width:900px"><thead><tr>'+
+    '<th>#</th><th>Type</th><th>From</th><th>Net Wt</th><th>To</th><th>Part Wt</th><th>Qty</th><th>Scrap Wt</th><th>Phantom Wt</th><th>Date</th><th>📷</th><th>Notes</th><th></th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+function editH(id){
+  const h=S.history.find(x=>x.id===id);if(!h)return;
+  const v=prompt('Edit notes for this entry:',h.notes||'');
+  if(v===null)return;
+  h.notes=v.trim();
+  saveS();renderHist();toast('Notes updated');
+}
+function delH(id){if(!confirm('Delete this history entry?'))return;S.history=S.history.filter(h=>h.id!==id);saveS();renderHist();toast('Deleted');}
+function viewPh(id){const h=S.history.find(x=>x.id===id);if(!h||!h.photo)return;const w=window.open('','_blank');w.document.write('<body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="'+h.photo+'" style="max-width:100%;max-height:100vh"/></body>');}
+
+function exportCSV(){
+  if(!S.history.length)return toast('No data to export','w');
+  function coilCode(specId,specName){const s=S.coilSpecs.find(x=>x.id===specId||x.name===specName);return s&&s.partCode?s.partCode:'';}
+  function ctlCode(name){const s=S.ctlDefs.find(x=>x.name===name||(x.L+'x'+x.W+'x'+x.T)===name);return s&&s.partCode?s.partCode:'';}
+  function partCode(name){const s=S.partDefs.find(x=>x.name===name);return s&&s.partCode?s.partCode:'';}
+  const rows=[['#','Type','Date','From','From Part Code','Net Wt (kg)','To','To Part Code','Part Wt (kg)','Qty (pcs)','Scrap Wt (kg)','Phantom Wt (kg)','Notes','Photo']];
+  [...S.history].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach((h,i)=>{
+    const d=h.data||{};
+    let fromName='',fromCode='',netWt='',toName='',toCode='',partWt='',qty='',scrapWt='',phantomWt='';
+    if(h.type==='coil-receive'){fromName='Incoming';toName=d.specName||'';toCode=coilCode(d.specId,d.specName);netWt=d.netWeight||'';}
+    else if(h.type==='ctl-receive'){fromName='Incoming';const cDef=S.ctlDefs.find(x=>Math.abs(x.L-(d.L||0))<=2&&Math.abs(x.W-(d.W||0))<=2&&Math.abs(x.T-(d.T||0))<=0.05);toName=cDef&&cDef.name?cDef.name:(d.L+'x'+d.W+'x'+d.T);toCode=cDef&&cDef.partCode?cDef.partCode:'';netWt=d.nw||'';qty=d.cnt||'';}
+    else if(h.type==='coil-ctl'){fromName=d.coilSpec||'';fromCode=coilCode(null,d.coilSpec);netWt=d.coilWeightBefore||'';toName=d.ctlName||'';toCode=ctlCode(d.ctlName);partWt=d.partWeight||'';qty=d.count||'';scrapWt=d.scrapWeight||'';phantomWt=d.phantomWeight!==undefined?d.phantomWeight:'';}
+    else if(h.type==='ctl-part'){fromName=d.ctlName||'';fromCode=ctlCode(d.ctlName);toName=d.partName||'';toCode=partCode(d.partName);qty=d.count||'';}
+    const esc2=v=>'"'+(String(v||'').replace(/"/g,'""'))+'"';
+    rows.push([S.history.length-i,h.type,fmtD(h.date),esc2(fromName),fromCode,netWt,esc2(toName),toCode,partWt,qty,scrapWt,phantomWt,esc2(h.notes||d.notes||''),h.photo?'Yes':'']);
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='productrack_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();toast('CSV downloaded — open in Excel');
+}
+
+function renderPhotos(){
+  const flagged=S.history.filter(h=>h.photoFlag&&h.photo);
+  const c=document.getElementById('photo-list');
+  if(!flagged.length){c.innerHTML='<div class="empty"><div class="empty-icon">✅</div><p>No photos pending review</p></div>';return;}
+  c.innerHTML=flagged.map(h=>{
+    const d=h.data||{};
+    return '<div class="card" style="margin-bottom:12px;border-color:rgba(255,209,102,.4)">'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+
+      '<span class="badge b-yellow">⚠️ Needs Review</span><span class="badge b-orange">'+h.type+'</span>'+
+      '<span style="font-size:11px;color:var(--text3)">'+fmtD(h.date)+'</span>'+
+      '<button class="btn btn-green btn-sm" style="margin-left:auto" onclick="markRev(\''+h.id+'\')">✅ Verify</button></div>'+
+      '<p style="font-size:13px;color:var(--text2);margin-bottom:10px">'+esc(h.summary)+'</p>'+
+      '<img src="'+h.photo+'" style="width:100%;max-height:280px;object-fit:contain;border-radius:10px;background:#000;border:1px solid var(--border)"/>'+
+      '<div class="g2" style="margin-top:10px">'+
+      (d.netWeight?'<div class="sum-item"><label>Net Weight</label><div class="val">'+fmtW(d.netWeight)+'</div></div>':'')+
+      (d.width?'<div class="sum-item"><label>Width</label><div class="val">'+d.width+' mm</div></div>':'')+
+      (d.thickness?'<div class="sum-item"><label>Thickness</label><div class="val">'+d.thickness+' mm</div></div>':'')+
+      (d.L?'<div class="sum-item"><label>Length</label><div class="val">'+d.L+' mm</div></div>':'')+
+      '</div></div>';
+  }).join('');
+}
+function markRev(id){
+  const h=S.history.find(x=>x.id===id);
+  if(h){h.photoFlag=false;h.summary=h.summary.replace(' 📷 Photo pending admin review','')+' ✅ Verified';}
+  const c=S.wipCoils.find(x=>h&&h.data&&x.id===h.data.id);if(c)c.photoFlag=false;
+  saveS();renderPhotos();toast('Marked verified');
+}
+
+let curAT='specs';
+function setAT(t){
+  curAT=t;
+  document.querySelectorAll('.at').forEach(b=>b.classList.remove('active'));
+  document.getElementById('at-'+t).classList.add('active');
+  ['specs','ctls','parts','min','cloud'].forEach(id=>document.getElementById('as-'+id).style.display=id===t?'block':'none');
+  if(t==='specs')renderSpecs();
+  if(t==='ctls')renderCtls();
+  if(t==='parts')renderParts();
+  if(t==='min')renderMin();
+  if(t==='cloud'){const raw=localStorage.getItem('pt_fb_config');const inp=document.getElementById('fb-config-inp');if(raw&&inp&&!inp.value)inp.value=JSON.stringify(JSON.parse(raw),null,2);}
+}
+
+function renderSpecs(){
+  const c=document.getElementById('as-specs');
+  c.innerHTML='<div class="card" style="margin-bottom:14px;border-color:rgba(255,107,53,.4)">'+
+    '<p style="font-weight:800;font-size:14px;color:var(--orange);margin-bottom:14px">Add / Edit Coil Spec</p>'+
+    '<input type="hidden" id="sp-eid"/>'+
+    '<div class="field"><label>Spec Name *</label><input id="sp-name" placeholder="e.g. 776x0.4 Standard"/></div>'+
+    '<div class="g2"><div class="field"><label>Width (mm) *</label><input type="number" id="sp-w"/></div>'+
+    '<div class="field"><label>Thickness (mm) *</label><input type="number" id="sp-t"/></div></div>'+
+    '<div class="field"><label>Part Code <span style="font-weight:400;color:var(--text3)">(optional)</span></label><input id="sp-code" placeholder="e.g. RAW-776"/></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn btn-orange" onclick="saveSpec()">💾 Save</button>'+
+    '<button class="btn btn-ghost btn-sm" onclick="clrSpec()">Clear</button></div></div>'+
+    '<p class="sec-title">Defined ('+S.coilSpecs.length+')</p>'+
+    (!S.coilSpecs.length?'<div class="empty"><div class="empty-icon">📭</div><p>None</p></div>':
+    S.coilSpecs.map(s=>'<div class="def-item"><div class="def-info"><div class="def-name">🔩 '+esc(s.name)+(s.partCode?'<span class="badge b-orange" style="margin-left:8px">'+esc(s.partCode)+'</span>':'')+
+      '</div><div class="def-sub">W:'+s.width+'mm | T:'+s.thickness+'mm</div></div>'+
+      '<div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="editSpec(\''+s.id+'\')">✏️</button>'+
+      '<button class="btn btn-red btn-sm" onclick="delSpec(\''+s.id+'\')">🗑</button></div></div>').join(''));
+}
+function saveSpec(){
+  const eid=document.getElementById('sp-eid').value;
+  const name=document.getElementById('sp-name').value.trim();
+  const w=parseFloat(document.getElementById('sp-w').value);
+  const t=parseFloat(document.getElementById('sp-t').value);
+  if(!name||!w||!t)return toast('Fill all fields','e');
+  const code=document.getElementById('sp-code').value.trim();
+  if(eid){const x=S.coilSpecs.find(s=>s.id===eid);if(x){x.name=name;x.width=w;x.thickness=t;x.partCode=code;}}
+  else S.coilSpecs.push({id:uid(),name,width:w,thickness:t,partCode:code});
+  saveS();clrSpec();renderSpecs();toast('Saved');
+}
+function editSpec(id){const s=S.coilSpecs.find(x=>x.id===id);if(!s)return;document.getElementById('sp-eid').value=id;document.getElementById('sp-name').value=s.name;document.getElementById('sp-w').value=s.width;document.getElementById('sp-t').value=s.thickness;document.getElementById('sp-code').value=s.partCode||'';window.scrollTo(0,0);}
+function delSpec(id){if(!confirm('Delete?'))return;S.coilSpecs=S.coilSpecs.filter(s=>s.id!==id);saveS();renderSpecs();toast('Deleted');}
+function clrSpec(){document.getElementById('sp-eid').value='';['sp-name','sp-w','sp-t','sp-code'].forEach(id=>document.getElementById(id).value='');}
+
+function renderCtls(){
+  const c=document.getElementById('as-ctls');
+  const sOpts=S.coilSpecs.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('');
+  c.innerHTML='<div class="card" style="margin-bottom:14px;border-color:rgba(0,180,216,.4)">'+
+    '<p style="font-weight:800;font-size:14px;color:var(--teal);margin-bottom:14px">Add / Edit CTL</p>'+
+    '<input type="hidden" id="cd-eid"/>'+
+    '<div class="field"><label>For Coil Spec *</label><select id="cd-spec"><option value="">— Select —</option>'+sOpts+'</select></div>'+
+    '<div class="field"><label>CTL Name</label><input id="cd-name" placeholder="e.g. CTL-1"/></div>'+
+    '<div class="field"><label>Part Code <span style="font-weight:400;color:var(--text3)">(optional)</span></label><input id="cd-code" placeholder="e.g. CTL-776-40"/></div>'+
+    '<p style="font-size:12px;font-weight:800;color:var(--teal);margin:0 0 8px;text-transform:uppercase">Part Dimensions</p>'+
+    '<div class="g3"><div class="field"><label>L (mm) *</label><input type="number" id="cd-L" oninput="updCUW()"/></div>'+
+    '<div class="field"><label>W (mm) *</label><input type="number" id="cd-W" oninput="updCUW()"/></div>'+
+    '<div class="field"><label>T (mm) *</label><input type="number" id="cd-T" oninput="updCUW()"/></div></div>'+
+    '<p style="font-size:12px;font-weight:800;color:var(--yellow);margin:0 0 8px;text-transform:uppercase">Scrap Dimensions</p>'+
+    '<div class="g3"><div class="field"><label>Scrap L</label><input type="number" id="cd-sL" oninput="updCUW()"/></div>'+
+    '<div class="field"><label>Scrap W</label><input type="number" id="cd-sW" oninput="updCUW()"/></div>'+
+    '<div class="field"><label>Scrap T</label><input type="number" id="cd-sT" placeholder="=T" oninput="updCUW()"/></div></div>'+
+    '<div id="cd-uw" style="display:none;font-size:12px;color:var(--teal);padding:8px 12px;background:rgba(0,180,216,.1);border-radius:8px;margin-bottom:12px"></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn btn-teal" onclick="saveCtl()">💾 Save</button><button class="btn btn-ghost btn-sm" onclick="clrCtl()">Clear</button></div></div>'+
+    '<p class="sec-title">Defined ('+S.ctlDefs.length+')</p>'+
+    (!S.ctlDefs.length?'<div class="empty"><div class="empty-icon">📭</div><p>None</p></div>':
+    S.ctlDefs.map(d=>'<div class="def-item"><div class="def-info"><div class="def-name">✂️ '+esc(d.name||d.L+'x'+d.W+'x'+d.T)+(d.partCode?'<span class="badge b-teal" style="margin-left:8px">'+esc(d.partCode)+'</span>':'')+
+      '</div>'+
+      '<div class="def-sub">Part:'+d.L+'x'+d.W+'x'+d.T+'mm='+fmtN(uw(d.L,d.W,d.T))+' kg | Scrap:'+d.scrapL+'x'+d.scrapW+'x'+d.scrapT+'mm</div>'+
+      '<div class="def-sub">Spec: '+esc((S.coilSpecs.find(s=>s.id===d.specId)||{name:'?'}).name)+'</div></div>'+
+      '<div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="editCtl(\''+d.id+'\')">✏️</button>'+
+      '<button class="btn btn-red btn-sm" onclick="delCtl(\''+d.id+'\')">🗑</button></div></div>').join(''));
+}
+function updCUW(){const L=parseFloat(document.getElementById('cd-L').value);const W=parseFloat(document.getElementById('cd-W').value);const T=parseFloat(document.getElementById('cd-T').value);const sL=parseFloat(document.getElementById('cd-sL').value);const sW=parseFloat(document.getElementById('cd-sW').value);const sT=parseFloat(document.getElementById('cd-sT').value)||T;const b=document.getElementById('cd-uw');if(L&&W&&T){b.style.display='block';b.innerHTML='Part unit wt: <b>'+fmtN(uw(L,W,T))+' kg</b>'+(sL&&sW?' | Scrap: <b>'+fmtN(uw(sL,sW,sT))+' kg</b>':'');}else b.style.display='none';}
+function saveCtl(){
+  const eid=document.getElementById('cd-eid').value;
+  const specId=document.getElementById('cd-spec').value;
+  const name=document.getElementById('cd-name').value.trim();
+  const L=parseFloat(document.getElementById('cd-L').value);const W=parseFloat(document.getElementById('cd-W').value);const T=parseFloat(document.getElementById('cd-T').value);
+  const sL=parseFloat(document.getElementById('cd-sL').value)||0;const sW=parseFloat(document.getElementById('cd-sW').value)||0;const sT=parseFloat(document.getElementById('cd-sT').value)||T;
+  if(!specId||!L||!W||!T)return toast('Fill required fields','e');
+  const ctlCode=document.getElementById('cd-code').value.trim();
+  const data={specId,name,L,W,T,scrapL:sL,scrapW:sW,scrapT:sT,partCode:ctlCode};
+  if(eid){const x=S.ctlDefs.find(d=>d.id===eid);if(x)Object.assign(x,data);}else S.ctlDefs.push({id:uid(),...data});
+  saveS();clrCtl();renderCtls();toast('Saved');
+}
+function editCtl(id){const d=S.ctlDefs.find(x=>x.id===id);if(!d)return;document.getElementById('cd-eid').value=id;document.getElementById('cd-spec').value=d.specId;document.getElementById('cd-name').value=d.name||'';document.getElementById('cd-code').value=d.partCode||'';document.getElementById('cd-L').value=d.L;document.getElementById('cd-W').value=d.W;document.getElementById('cd-T').value=d.T;document.getElementById('cd-sL').value=d.scrapL;document.getElementById('cd-sW').value=d.scrapW;document.getElementById('cd-sT').value=d.scrapT;updCUW();window.scrollTo(0,0);}
+function delCtl(id){if(!confirm('Delete?'))return;S.ctlDefs=S.ctlDefs.filter(d=>d.id!==id);saveS();renderCtls();toast('Deleted');}
+function clrCtl(){document.getElementById('cd-eid').value='';['cd-spec','cd-name','cd-code','cd-L','cd-W','cd-T','cd-sL','cd-sW','cd-sT'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('cd-uw').style.display='none';}
+
+function renderParts(){
+  const c=document.getElementById('as-parts');
+  const cOpts=S.ctlDefs.map(d=>'<option value="'+d.id+'">'+esc(d.name||d.L+'x'+d.W+'x'+d.T)+'</option>').join('');
+  c.innerHTML='<div class="card" style="margin-bottom:14px;border-color:rgba(6,214,160,.4)">'+
+    '<p style="font-weight:800;font-size:14px;color:var(--green);margin-bottom:14px">Add / Edit Part</p>'+
+    '<input type="hidden" id="pp-eid"/>'+
+    '<div class="field"><label>For CTL *</label><select id="pp-ctl"><option value="">— Select CTL —</option>'+cOpts+'</select></div>'+
+    '<div class="field"><label>Part Name *</label><input id="pp-name" placeholder="e.g. GT340"/></div>'+
+    '<div class="field"><label>Part Code <span style="font-weight:400;color:var(--text3)">(optional)</span></label><input id="pp-code" placeholder="e.g. FIN-GT340"/></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn btn-green" onclick="savePart()">💾 Save</button><button class="btn btn-ghost btn-sm" onclick="clrPart()">Clear</button></div></div>'+
+    '<p class="sec-title">Defined ('+S.partDefs.length+')</p>'+
+    (!S.partDefs.length?'<div class="empty"><div class="empty-icon">📭</div><p>None</p></div>':
+    S.partDefs.map(p=>'<div class="def-item"><div class="def-info"><div class="def-name">📦 '+esc(p.name)+(p.partCode?'<span class="badge b-green" style="margin-left:8px">'+esc(p.partCode)+'</span>':'')+
+      '</div>'+
+      '<div class="def-sub">CTL: '+esc((S.ctlDefs.find(d=>d.id===p.ctlId)||{name:'?'}).name)+'</div></div>'+
+      '<div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="editPart(\''+p.id+'\')">✏️</button>'+
+      '<button class="btn btn-red btn-sm" onclick="delPart(\''+p.id+'\')">🗑</button></div></div>').join(''));
+}
+function savePart(){const eid=document.getElementById('pp-eid').value;const ctlId=document.getElementById('pp-ctl').value;const name=document.getElementById('pp-name').value.trim();const pCode=document.getElementById('pp-code').value.trim();if(!ctlId||!name)return toast('Fill all','e');if(eid){const x=S.partDefs.find(p=>p.id===eid);if(x){x.ctlId=ctlId;x.name=name;x.partCode=pCode;}}else S.partDefs.push({id:uid(),ctlId,name,partCode:pCode});saveS();clrPart();renderParts();toast('Saved');}
+function editPart(id){const p=S.partDefs.find(x=>x.id===id);if(!p)return;document.getElementById('pp-eid').value=id;document.getElementById('pp-ctl').value=p.ctlId;document.getElementById('pp-name').value=p.name;document.getElementById('pp-code').value=p.partCode||'';window.scrollTo(0,0);}
+function delPart(id){if(!confirm('Delete?'))return;S.partDefs=S.partDefs.filter(p=>p.id!==id);saveS();renderParts();toast('Deleted');}
+function clrPart(){document.getElementById('pp-eid').value='';['pp-ctl','pp-name','pp-code'].forEach(id=>document.getElementById(id).value='');}
+
+function renderMin(){
+  const mw=S.minWip||{coils:0,ctls:{},parts:{}};
+  const hasKey=!!localStorage.getItem('pt_apikey');
+  const c=document.getElementById('as-min');
+  c.innerHTML=
+    '<div class="card" style="margin-bottom:14px;border-color:rgba(123,47,190,.4)">'+
+      '<p style="font-weight:800;font-size:14px;color:#C77DFF;margin-bottom:10px">🤖 AI API Key</p>'+
+      '<div style="font-size:13px;color:var(--text2);margin-bottom:12px">Required for AI packing tag scanning. Stored only on this device.</div>'+
+      (hasKey
+        ?'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+
+          '<span class="badge b-green">✅ API Key saved</span>'+
+          '<button class="btn btn-red btn-sm" onclick="clearApiKey()">🗑 Clear</button>'+
+          '<button class="btn btn-ghost btn-sm" onclick="changeApiKey()">✏️ Change</button></div>'
+        :'<button class="btn btn-yellow btn-full" onclick="setApiKey()">🔑 Set API Key</button>')+
+    '</div>'+
+    '<div style="background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.3);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:var(--yellow)">'+
+      '🔔 When WIP falls below these values an alert appears on the Dashboard.'+
+    '</div>'+
+    '<div class="card" style="margin-bottom:14px">'+
+      '<p style="font-weight:800;margin-bottom:12px">🔩 Minimum Coils in WIP</p>'+
+      '<div class="field"><label>Min Count</label><input type="number" id="mw-coils" value="'+(mw.coils||0)+'" min="0"/></div>'+
+    '</div>'+
+    '<div class="card" style="margin-bottom:14px">'+
+      '<p style="font-weight:800;margin-bottom:12px">✂️ Minimum CTL Quantities</p>'+
+      S.ctlDefs.map(d=>'<div class="field"><label>'+esc(d.name||d.L+'x'+d.W+'x'+d.T)+' (pcs)</label><input type="number" id="mw-ctl-'+d.id+'" value="'+(mw.ctls&&mw.ctls[d.id]||0)+'" min="0"/></div>').join('')+
+      (!S.ctlDefs.length?'<p style="color:var(--text3);font-size:13px">No CTLs defined yet</p>':'')+
+    '</div>'+
+    '<div class="card" style="margin-bottom:14px">'+
+      '<p style="font-weight:800;margin-bottom:12px">📦 Minimum Part Quantities</p>'+
+      S.partDefs.map(p=>'<div class="field"><label>'+esc(p.name)+' (pcs)</label><input type="number" id="mw-pt-'+p.id+'" value="'+(mw.parts&&mw.parts[p.id]||0)+'" min="0"/></div>').join('')+
+      (!S.partDefs.length?'<p style="color:var(--text3);font-size:13px">No parts defined yet</p>':'')+
+    '</div>'+
+    '<button class="btn btn-yellow btn-full" style="font-size:16px" onclick="saveMin()">💾 Save Min WIP Settings</button>';
+}
+function setApiKey(){const k=prompt('Enter your Anthropic API Key:\n(get one at console.anthropic.com)');if(k&&k.trim()){localStorage.setItem('pt_apikey',k.trim());renderMin();toast('API key saved');}}
+function clearApiKey(){if(!confirm('Clear saved API key?'))return;localStorage.removeItem('pt_apikey');renderMin();toast('API key cleared');}
+function changeApiKey(){localStorage.removeItem('pt_apikey');setApiKey();}
+
+function saveMin(){
+  if(!S.minWip)S.minWip={coils:0,ctls:{},parts:{}};
+  S.minWip.coils=parseInt(document.getElementById('mw-coils').value)||0;
+  S.minWip.ctls={};S.ctlDefs.forEach(d=>{const el=document.getElementById('mw-ctl-'+d.id);if(el)S.minWip.ctls[d.id]=parseInt(el.value)||0;});
+  S.minWip.parts={};S.partDefs.forEach(p=>{const el=document.getElementById('mw-pt-'+p.id);if(el)S.minWip.parts[p.id]=parseInt(el.value)||0;});
+  saveS();toast('Min WIP saved');
+}
+
+// RECEIVE
+let coilB64=null,ctlB64=null;
+function initRcv(){
+  const sel=document.getElementById('rcv-spec');
+  if(sel)sel.innerHTML='<option value="">— Choose coil spec —</option>'+S.coilSpecs.map(s=>'<option value="'+s.id+'">'+esc(s.name)+(s.partCode?' ['+s.partCode+']':'')+' </option>').join('');
+  ['rcv-w','rcv-t','rcv-wt','rcv-notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const smEl=document.getElementById('spec-match');if(smEl)smEl.style.display='none';
+  const cmEl=document.getElementById('ctl-match');if(cmEl)cmEl.style.display='none';
+  resetPh('coil');
+  ['ctl-L','ctl-W','ctl-T','ctl-wt','ctl-notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('ctl-est').style.display='none';
+  resetPh('ctl');
+}
+
+let rcvT='coil';
+function setRT(t){
+  rcvT=t;
+  ['coil','ctl'].forEach(b=>{
+    const el=document.getElementById('rt-'+b);
+    el.className='btn btn-full '+(b===t?(b==='coil'?'btn-teal':'btn-orange'):'btn-ghost');
+    el.style.padding='20px 10px';el.style.fontSize='16px';el.style.flexDirection='column';el.style.gap='6px';el.style.borderRadius='18px';
+  });
+  document.getElementById('rcv-coil-form').style.display=t==='coil'?'block':'none';
+  document.getElementById('rcv-ctl-form').style.display=t==='ctl'?'block':'none';
+}
+
+function autoMatchCoilSpec(){
+  const w=parseFloat(document.getElementById('rcv-w').value);
+  const t=parseFloat(document.getElementById('rcv-t').value);
+  const el=document.getElementById('spec-match');
+  if(!el)return;
+  if(!w||!t){el.style.display='none';return;}
+  const match=S.coilSpecs.find(s=>Math.abs(s.width-w)<=2&&Math.abs(s.thickness-t)<=0.05);
+  el.style.display='block';
+  if(match){
+    el.style.background='rgba(6,214,160,.12)';el.style.border='1px solid rgba(6,214,160,.4)';el.style.color='var(--green)';
+    el.innerHTML='✅ Matched Spec: <span style="font-size:16px">'+esc(match.name)+'</span>'+(match.partCode?'<span class="badge b-orange" style="margin-left:8px">'+esc(match.partCode)+'</span>':'')+
+    '<span style="font-weight:400;font-size:12px;margin-left:8px;color:var(--text2)">W='+match.width+'mm  T='+match.thickness+'mm</span>';
+  } else {
+    el.style.background='rgba(239,71,111,.12)';el.style.border='1px solid rgba(239,71,111,.4)';el.style.color='var(--red)';
+    el.innerHTML='❌ No spec match for W='+w+'mm T='+t+'mm<span style="display:block;font-size:12px;font-weight:400;margin-top:4px;color:var(--text2)">Ask admin to add this spec in Settings</span>';
+  }
+}
+function autoMatchCtlSpec(){
+  const L=parseFloat(document.getElementById('ctl-L').value);
+  const W=parseFloat(document.getElementById('ctl-W').value);
+  const T=parseFloat(document.getElementById('ctl-T').value);
+  const el=document.getElementById('ctl-match');
+  if(!el)return;
+  if(!L||!W||!T){el.style.display='none';return;}
+  const match=S.ctlDefs.find(d=>Math.abs(d.L-L)<=2&&Math.abs(d.W-W)<=2&&Math.abs(d.T-T)<=0.05);
+  el.style.display='block';
+  if(match){
+    el.style.background='rgba(6,214,160,.12)';el.style.border='1px solid rgba(6,214,160,.4)';el.style.color='var(--green)';
+    el.innerHTML='✅ Matched CTL: <span style="font-size:16px">'+(match.name||match.L+'x'+match.W+'x'+match.T)+'</span>'+(match.partCode?'<span class="badge b-teal" style="margin-left:8px">'+esc(match.partCode)+'</span>':'')+
+    '<span style="font-weight:400;font-size:12px;margin-left:8px;color:var(--text2)">'+match.L+' x '+match.W+' x '+match.T+'mm</span>';
+  } else {
+    el.style.background='rgba(239,71,111,.12)';el.style.border='1px solid rgba(239,71,111,.4)';el.style.color='var(--red)';
+    el.innerHTML='❌ No CTL def match for '+L+' x '+W+' x '+T+'mm<span style="display:block;font-size:12px;font-weight:400;margin-top:4px;color:var(--text2)">Ask admin to add this CTL def in Settings</span>';
+  }
+}
+
+function resetPh(type){
+  if(type==='coil'){coilB64=null;document.getElementById('cp-wrap').style.display='none';document.getElementById('cp-ai').style.display='none';document.getElementById('cp-st').style.display='none';document.getElementById('cp-inp').value='';}
+  else{ctlB64=null;document.getElementById('ctp-wrap').style.display='none';document.getElementById('ctp-ai').style.display='none';document.getElementById('ctp-st').style.display='none';document.getElementById('ctp-inp').value='';}
+}
+
+function onPhoto(type,e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    const b=ev.target.result;
+    if(type==='coil'){coilB64=b;document.getElementById('cp-img').src=b;document.getElementById('cp-wrap').style.display='block';document.getElementById('cp-ai').style.display='block';}
+    else{ctlB64=b;document.getElementById('ctp-img').src=b;document.getElementById('ctp-wrap').style.display='block';document.getElementById('ctp-ai').style.display='block';}
+    setAiSt(type,'📸 Photo ready — tap ✨ Detect to auto-fill','info');
+  };
+  reader.readAsDataURL(file);
+}
+
+function setAiSt(type,msg,state){
+  const id=type==='coil'?'cp-st':'ctp-st';
+  const el=document.getElementById(id);el.style.display='block';
+  const bg={info:'rgba(0,180,216,.15)',success:'rgba(6,214,160,.15)',error:'rgba(239,71,111,.15)',loading:'rgba(255,209,102,.15)'};
+  const col={info:'var(--teal)',success:'var(--green)',error:'var(--red)',loading:'var(--yellow)'};
+  el.style.background=bg[state];el.style.color=col[state];el.style.border='1px solid '+col[state];el.style.borderRadius='9px';el.textContent=msg;
+}
+
+async function runAI(type){
+  let apiKey=localStorage.getItem('pt_groq_key')||'';
+  if(!apiKey){
+    apiKey=prompt('🔑 Enter your FREE Groq API Key\n\n👉 Get it free in 1 minute (no credit card):\n   1. Go to console.groq.com\n   2. Sign up / Sign in\n   3. Click "API Keys" → Create API Key\n   4. Copy & paste here\n\n✅ 30 requests/min — very generous free tier!\n(Saved only on this device)');
+    if(!apiKey||!apiKey.trim()){toast('API key needed for AI scanning','e');return;}
+    apiKey=apiKey.trim();
+    localStorage.setItem('pt_groq_key',apiKey);
+  }
+  const b=type==='coil'?coilB64:ctlB64;if(!b){toast('No photo','e');return;}
+  const btnId=type==='coil'?'cp-ai':'ctp-ai';
+  const btn=document.getElementById(btnId);btn.disabled=true;btn.textContent='⏳…';
+  setAiSt(type,'🔍 Reading packing tag…','loading');
+  const m=b.match(/^data:(image\/[^;]+);base64,(.+)$/);
+  if(!m){setAiSt(type,'❌ Invalid image','error');btn.disabled=false;btn.textContent='✨ Detect';return;}
+  const promptText=type==='coil'
+    ?'Steel coil packing tag. Extract: net_weight_kg, width_mm, thickness_mm. Return ONLY valid JSON: {"net_weight_kg":null,"width_mm":null,"thickness_mm":null}. No markdown, no explanation.'
+    :'Steel CTL sheet packing tag. Extract: net_weight_kg, length_mm, width_mm, thickness_mm. Return ONLY valid JSON: {"net_weight_kg":null,"length_mm":null,"width_mm":null,"thickness_mm":null}. No markdown, no explanation.';
+  try{
+    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+      body:JSON.stringify({
+        model:'meta-llama/llama-4-scout-17b-16e-instruct',
+        max_tokens:200,
+        temperature:0,
+        messages:[{role:'user',content:[
+          {type:'image_url',image_url:{url:'data:'+m[1]+';base64,'+m[2]}},
+          {type:'text',text:promptText}
+        ]}]
+      })
+    });
+    const data=await res.json();
+    if(!res.ok){
+      const errMsg=data?.error?.message||'HTTP '+res.status;
+      if(res.status===401||res.status===403){
+        localStorage.removeItem('pt_groq_key');
+        setAiSt(type,'❌ Invalid API key — tap Detect again to re-enter','error');
+        toast('Invalid API key','e');
+      } else if(res.status===429){
+        setAiSt(type,'⚠️ Rate limit — wait 10 seconds and tap Detect again.','error');
+        toast('Rate limit — retry in 10s','w');
+      } else if(res.status===503||res.status===529){
+        setAiSt(type,'⚠️ Groq servers busy — try again in a moment.','error');
+        toast('Server busy — retry','w');
+      } else {
+        setAiSt(type,'❌ API error ('+res.status+'): '+errMsg,'error');
+        toast('API error: '+errMsg,'e');
+      }
+      btn.disabled=false;btn.textContent='✨ Detect';return;
+    }
+    const raw=(data?.choices?.[0]?.message?.content||'').trim().replace(/```json|```/g,'');
+    if(!raw)throw new Error('Empty response from Groq');
+    const p=JSON.parse(raw);let filled=0;
+    if(type==='coil'){if(p.net_weight_kg){document.getElementById('rcv-wt').value=p.net_weight_kg;filled++;}if(p.width_mm){document.getElementById('rcv-w').value=p.width_mm;filled++;}if(p.thickness_mm){document.getElementById('rcv-t').value=p.thickness_mm;filled++;}autoMatchCoilSpec();}
+    else{if(p.net_weight_kg){document.getElementById('ctl-wt').value=p.net_weight_kg;filled++;}if(p.length_mm){document.getElementById('ctl-L').value=p.length_mm;filled++;}if(p.width_mm){document.getElementById('ctl-W').value=p.width_mm;filled++;}if(p.thickness_mm){document.getElementById('ctl-T').value=p.thickness_mm;filled++;}ctlEst();autoMatchCtlSpec();}
+    if(filled>0){setAiSt(type,'✅ AI filled '+filled+' field'+(filled>1?'s':'')+' — verify then save','success');toast('AI detected '+filled+' values');}
+    else{setAiSt(type,'⚠️ Could not read tag — photo saved for admin review. Fill manually.','error');toast('AI could not detect','w');}
+  }catch(err){
+    console.error('AI error:',err);
+    const msg=err.message||'Unknown error';
+    setAiSt(type,'⚠️ '+msg+' — fill manually, photo saved.','error');
+    toast(msg,'e');
+  }
+  btn.disabled=false;btn.textContent='✨ Detect';
+}
+
+function compressImg(b){
+  try{const img=new Image();img.src=b;const c=document.createElement('canvas');const mx=500;const r=Math.min(mx/(img.width||1),mx/(img.height||1),1);c.width=Math.round((img.width||mx)*r);c.height=Math.round((img.height||mx)*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.65);}catch(e){return b;}
+}
+
+function refreshWip(){
+  buildCCList();buildCPList();
+  if(document.getElementById('ap-wip').classList.contains('active'))renderAWip();
+}
+function submitCoil(){
+  const nw=parseFloat(document.getElementById('rcv-wt').value);if(!nw||nw<=0)return toast('Enter net weight','e');
+  const w=parseFloat(document.getElementById('rcv-w').value)||0;
+  const t=parseFloat(document.getElementById('rcv-t').value)||0;
+  if(!w||!t)return toast('Enter Width and Thickness','e');
+  const sp=S.coilSpecs.find(s=>Math.abs(s.width-w)<=2&&Math.abs(s.thickness-t)<=0.05);
+  if(!sp)return toast('No matching spec for W='+w+' T='+t+' mm — ask admin to add spec first','e');
+  const specName=sp.name;
+  const hasP=!!coilB64;
+  const aiOk=hasP&&document.getElementById('cp-st').textContent.includes('✅');
+  const photoFlag=hasP&&!aiOk;
+  const photo=hasP?compressImg(coilB64):null;
+  const coil={id:uid(),specId:sp.id,specName,width:w,thickness:t,netWeight:nw,remainingWeight:nw,receivedAt:now(),notes:document.getElementById('rcv-notes').value,photo,photoFlag};
+  S.wipCoils.push(coil);
+  S.history.push({id:uid(),type:'coil-receive',date:now(),summary:'Coil '+specName+' — '+fmtW(nw)+(photoFlag?' 📷 Photo pending admin review':''),data:coil,photo,photoFlag});
+  saveS();toast('Coil logged!'+(photoFlag?' Photo saved for admin.':''));
+  initRcv();refreshWip();checkAlerts();
+}
+
+function ctlEst(){
+  const L=parseFloat(document.getElementById('ctl-L').value);const W=parseFloat(document.getElementById('ctl-W').value);const T=parseFloat(document.getElementById('ctl-T').value);const nw=parseFloat(document.getElementById('ctl-wt').value);
+  const b=document.getElementById('ctl-est');
+  if(L&&W&&T&&nw){const u=uw(L,W,T);b.style.display='block';b.textContent='📐 Unit wt: '+fmtN(u)+' kg → Est. '+Math.floor(nw/u)+' pcs';}else b.style.display='none';
+}
+
+function submitCtlRcv(){
+  const L=parseFloat(document.getElementById('ctl-L').value);const W=parseFloat(document.getElementById('ctl-W').value);const T=parseFloat(document.getElementById('ctl-T').value);const nw=parseFloat(document.getElementById('ctl-wt').value);
+  if(!L||!W||!T||!nw)return toast('Fill all fields','e');
+  const def=S.ctlDefs.find(d=>Math.abs(d.L-L)<=2&&Math.abs(d.W-W)<=2&&Math.abs(d.T-T)<=0.05);
+  if(!def)return toast('No matching CTL def for '+L+'x'+W+'x'+T+' — ask admin to add CTL def first','e');
+  const u=uw(def.L,def.W,def.T);const cnt=Math.floor(nw/u);
+  const hasP=!!ctlB64;const aiOk=hasP&&document.getElementById('ctp-st').textContent.includes('✅');const photoFlag=hasP&&!aiOk;const photo=hasP?compressImg(ctlB64):null;
+  const ex=S.wipCtls.find(c=>c.L===def.L&&c.W===def.W&&c.T===def.T);
+  if(ex)ex.count+=cnt;else S.wipCtls.push({id:uid(),L:def.L,W:def.W,T:def.T,name:def.name||def.L+'x'+def.W+'x'+def.T,count:cnt,unitWeight:u,source:'received',specId:def.id});
+  S.history.push({id:uid(),type:'ctl-receive',date:now(),summary:'CTL '+L+'x'+W+'x'+T+' — '+cnt+' pcs ('+fmtW(nw)+')'+(photoFlag?' 📷 Photo pending admin review':''),data:{L,W,T,nw,cnt,notes:document.getElementById('ctl-notes').value},photo,photoFlag});
+  if(cnt<=0)return toast('Weight too low to calculate count — check dimensions','e');
+  saveS();toast('CTL logged! '+cnt+' pcs added'+(photoFlag?' Photo saved for admin.':''));initRcv();refreshWip();checkAlerts();
+}
+
+function checkAlerts(){const a=checkNotifs();if(a.length)toast(a[0],'w');}
+
+// COIL→CTL
+let ccCoil=null;
+function buildCCList(){
+  const c=document.getElementById('cc-list');document.getElementById('cc-form').style.display='none';ccCoil=null;
+  if(!S.wipCoils.length){c.innerHTML='<div class="empty"><div class="empty-icon">🔩</div><p style="font-size:16px">No coils in WIP<br/><span style="font-size:13px;color:var(--text3)">Receive a coil first</span></p></div>';return;}
+  c.innerHTML=S.wipCoils.map(coil=>{
+    const pct=Math.min(100,(coil.remainingWeight/coil.netWeight*100)).toFixed(0);
+    return '<div class="wip-card wc-o" style="cursor:pointer;margin-bottom:10px" onclick="ccSel(\''+coil.id+'\')">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+      '<div style="flex:1"><div style="font-weight:800;font-size:16px">🔩 '+esc(coil.specName)+'</div>'+
+      (()=>{const sp=S.coilSpecs.find(s=>s.id===coil.specId);return sp&&sp.partCode?'<span class="badge b-orange" style="display:inline-block;margin-top:3px">'+esc(sp.partCode)+'</span>':'';})()+
+      '<div style="font-size:13px;color:var(--text2);margin-top:3px">Remaining: <b>'+fmtW(coil.remainingWeight)+'</b></div>'+
+      '<div class="prog-wrap" style="margin-top:8px"><div class="prog-bar" style="width:'+pct+'%;background:'+(pct>60?'var(--green)':pct>30?'var(--yellow)':'var(--red)')+'"></div></div></div>'+
+      '<div style="font-size:30px;margin-left:10px;color:var(--text3)">›</div></div></div>';
+  }).join('');
+}
+function ccSel(id){
+  ccCoil=S.wipCoils.find(c=>c.id===id);if(!ccCoil)return;
+  document.getElementById('cc-list').style.display='none';document.getElementById('cc-form').style.display='block';
+  document.getElementById('cc-cname').textContent='🔩 '+ccCoil.specName;
+  document.getElementById('cc-crem').textContent='Remaining: '+fmtW(ccCoil.remainingWeight);
+  const defs=S.ctlDefs.filter(d=>d.specId===ccCoil.specId);
+  const sel=document.getElementById('cc-ctl');
+  sel.innerHTML='<option value="">— Choose CTL —</option>'+defs.map(d=>'<option value="'+d.id+'">'+esc(d.name||d.L+'x'+d.W+'x'+d.T)+(d.partCode?' ['+d.partCode+']':'')+' </option>').join('');
+  document.getElementById('cc-ctl-info').style.display='none';document.getElementById('cc-sum').style.display='none';document.getElementById('cc-cnt').value='';
+  if(!defs.length)toast('No CTL defined for this spec — ask admin','w');
+}
+function ccBack(){document.getElementById('cc-list').style.display='block';document.getElementById('cc-form').style.display='none';ccCoil=null;}
+function ccOnCtl(){
+  const id=document.getElementById('cc-ctl').value;const d=S.ctlDefs.find(x=>x.id===id);const b=document.getElementById('cc-ctl-info');
+  if(d){b.style.display='block';b.innerHTML=(d.partCode?'<span class="badge b-teal" style="margin-right:8px">'+esc(d.partCode)+'</span>':'')+
+    'Part: '+d.L+'x'+d.W+'x'+d.T+'mm = '+fmtN(uw(d.L,d.W,d.T))+' kg/pc | Scrap: '+d.scrapL+'x'+d.scrapW+'x'+d.scrapT+'mm = '+fmtN(uw(d.scrapL,d.scrapW,d.scrapT))+' kg/pc';}
+  else b.style.display='none';ccCalc();
+}
+function ccCalc(){
+  const did=document.getElementById('cc-ctl').value;const cnt=parseInt(document.getElementById('cc-cnt').value);const d=S.ctlDefs.find(x=>x.id===did);const b=document.getElementById('cc-sum');
+  if(!ccCoil||!d||!cnt||cnt<=0){b.style.display='none';return;}
+  const pw=uw(d.L,d.W,d.T)*cnt;const sw=uw(d.scrapL,d.scrapW,d.scrapT)*cnt;const ph=ccCoil.remainingWeight-pw-sw;const over=pw+sw>ccCoil.remainingWeight;
+  b.style.display='grid';b.style.gridTemplateColumns='1fr 1fr';b.style.gap='8px';b.style.padding='12px';b.style.borderRadius='12px';
+  b.style.background=over?'rgba(239,71,111,.12)':'rgba(0,0,0,.3)';b.style.border=over?'1px solid rgba(239,71,111,.4)':'1px solid var(--border)';
+  b.innerHTML='<div class="sum-item"><label>Part Weight</label><div class="val" style="color:var(--green)">'+fmtW(pw)+'</div></div>'+
+    '<div class="sum-item"><label>Scrap Weight</label><div class="val" style="color:var(--yellow)">'+fmtW(sw)+'</div></div>'+
+    '<div class="sum-item"><label>Phantom Wt</label><div class="val" style="color:'+(ph<0?'var(--red)':ph>0?'var(--yellow)':'var(--text3)')+'">'+fmtW(ph)+'</div></div>'+
+    '<div class="sum-item"><label>Coil After</label><div class="val" style="color:var(--text2)">'+fmtW(Math.max(0,ph))+'</div></div>'+
+    (over?'<div style="grid-column:1/-1;color:var(--red);font-size:13px;font-weight:700;text-align:center">⚠️ Exceeds coil weight!</div>':'');
+}
+function submitCC(){
+  const did=document.getElementById('cc-ctl').value;const cnt=parseInt(document.getElementById('cc-cnt').value);
+  if(!ccCoil||!did||!cnt||cnt<=0)return toast('Fill all fields','e');
+  const d=S.ctlDefs.find(x=>x.id===did);
+  const pw=uw(d.L,d.W,d.T)*cnt;const sw=uw(d.scrapL,d.scrapW,d.scrapT)*cnt;
+  const ph=ccCoil.remainingWeight-pw-sw; // negative = overage (phantom loss)
+  const prevRem=ccCoil.remainingWeight;
+  ccCoil.remainingWeight=Math.max(0,ccCoil.remainingWeight-pw-sw);
+  if(ccCoil.remainingWeight<=0)S.wipCoils=S.wipCoils.filter(x=>x.id!==ccCoil.id);
+  const ex=S.wipCtls.find(c=>c.L===d.L&&c.W===d.W&&c.T===d.T);
+  if(ex)ex.count+=cnt;else S.wipCtls.push({id:uid(),L:d.L,W:d.W,T:d.T,name:d.name||d.L+'x'+d.W+'x'+d.T,count:cnt,unitWeight:uw(d.L,d.W,d.T),source:'production',specId:ccCoil.specId});
+  const entry={id:uid(),date:now(),coilId:ccCoil.id,coilSpec:ccCoil.specName,ctlName:d.name||d.L+'x'+d.W+'x'+d.T,count:cnt,partWeight:pw,scrapWeight:sw,phantomWeight:ph,coilWeightBefore:prevRem};
+  const overFlag=ph<0?' ⚠️ Over':'';
+  S.history.push({id:uid(),type:'coil-ctl',date:now(),summary:(d.name||d.L+'x'+d.W+'x'+d.T)+' x '+cnt+' pcs | Part:'+fmtW(pw)+' Scrap:'+fmtW(sw)+' Phantom:'+fmtW(ph)+overFlag,data:entry});
+  saveS();toast(cnt+' pcs of '+(d.name||'CTL')+' produced!'+(ph<0?' (Phantom overage logged)':'')+' ✅');ccBack();refreshWip();checkAlerts();
+}
+
+// CTL→PART
+let cpCtl=null;
+function buildCPList(){
+  const c=document.getElementById('cp-list');document.getElementById('cp-form').style.display='none';cpCtl=null;
+  if(!S.wipCtls.length){c.innerHTML='<div class="empty"><div class="empty-icon">✂️</div><p style="font-size:16px">No CTLs in WIP<br/><span style="font-size:13px;color:var(--text3)">Produce CTLs first</span></p></div>';return;}
+  c.innerHTML=S.wipCtls.map(ctl=>'<div class="wip-card wc-t" style="cursor:pointer;margin-bottom:10px" onclick="cpSel(\''+ctl.id+'\')">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center">'+
+    '<div><div style="font-weight:800;font-size:16px">✂️ '+esc(ctl.name||ctl.L+'x'+ctl.W+'x'+ctl.T)+'</div>'+
+    '<div style="font-size:13px;color:var(--text2);margin-top:3px">Available: <b>'+ctl.count+' pcs</b></div></div>'+
+    '<div style="font-size:30px;color:var(--text3)">›</div></div></div>').join('');
+}
+function cpSel(id){
+  cpCtl=S.wipCtls.find(c=>c.id===id);if(!cpCtl)return;
+  document.getElementById('cp-list').style.display='none';document.getElementById('cp-form').style.display='block';
+  document.getElementById('cp-cname').textContent='✂️ '+(cpCtl.name||cpCtl.L+'x'+cpCtl.W+'x'+cpCtl.T);
+  document.getElementById('cp-cavail').textContent='Available: '+cpCtl.count+' pcs';
+  const parts=S.partDefs.filter(p=>{const cd=S.ctlDefs.find(d=>d.id===p.ctlId);return cd&&cd.L===cpCtl.L&&cd.W===cpCtl.W&&cd.T===cpCtl.T;});
+  const sel=document.getElementById('cp-part');
+  sel.innerHTML='<option value="">— Choose part —</option>'+parts.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.partCode?' ['+p.partCode+']':'')+' </option>').join('');
+  document.getElementById('cp-cnt').value='';
+  if(!parts.length)toast('No parts defined for this CTL — ask admin','w');
+}
+function cpBack(){document.getElementById('cp-list').style.display='block';document.getElementById('cp-form').style.display='none';cpCtl=null;}
+function submitCP(){
+  const pid=document.getElementById('cp-part').value;const cnt=parseInt(document.getElementById('cp-cnt').value);
+  if(!cpCtl||!pid||!cnt||cnt<=0)return toast('Fill all fields','e');
+  if(cnt>cpCtl.count)return toast('Only '+cpCtl.count+' pcs available','e');
+  const part=S.partDefs.find(p=>p.id===pid);
+  cpCtl.count-=cnt;if(cpCtl.count<=0)S.wipCtls=S.wipCtls.filter(c=>c.id!==cpCtl.id);
+  const ex=S.wipParts.find(p=>p.partId===pid);
+  if(ex)ex.count+=cnt;else S.wipParts.push({id:uid(),partId:pid,name:part.name,count:cnt});
+  S.history.push({id:uid(),type:'ctl-part',date:now(),summary:part.name+' x '+cnt+' pcs from '+(cpCtl.name||cpCtl.L+'x'+cpCtl.W+'x'+cpCtl.T),data:{ctlName:cpCtl.name,partName:part.name,count:cnt}});
+  saveS();toast(cnt+' x '+part.name+' produced! ✅');cpBack();buildCPList();checkAlerts();
+}
+
+// WORKER HISTORY
+let curWHF='all';
+function setWHF(f){
+  curWHF=f;
+  document.querySelectorAll('[id^="whf-"]').forEach(b=>b.classList.remove('active'));
+  const el=document.getElementById('whf-'+f);if(el)el.classList.add('active');
+  renderWHist();
+}
+function renderWHist(){
+  const search=(document.getElementById('wh-search').value||'').toLowerCase();
+  let items=[...S.history].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(curWHF!=='all')items=items.filter(h=>h.type===curWHF);
+  if(search)items=items.filter(h=>h.summary.toLowerCase().includes(search));
+  const cl={'coil-receive':'b-orange','ctl-receive':'b-teal','coil-ctl':'b-green','ctl-part':'b-purple'};
+  const c=document.getElementById('wh-list');
+  if(!items.length){c.innerHTML='<div class="empty"><div class="empty-icon">📭</div><p>No records found</p></div>';return;}
+  c.innerHTML=items.map(h=>{
+    const d=h.data||{};
+    let extra='';
+    if(h.type==='coil-receive')extra='<span style="font-weight:700;color:var(--orange)">'+fmtW(d.netWeight||0)+'</span>';
+    if(h.type==='ctl-receive')extra='<span style="font-weight:700;color:var(--teal)">'+(d.cnt||0)+' pcs</span>';
+    if(h.type==='coil-ctl')extra='<span style="color:var(--green)">Part: '+fmtW(d.partWeight||0)+'</span> · <span style="color:var(--yellow)">Scrap: '+fmtW(d.scrapWeight||0)+'</span>';
+    if(h.type==='ctl-part')extra='<span style="font-weight:700;color:var(--green)">'+(d.count||0)+' pcs</span>';
+    return '<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px">'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">'+
+      '<span class="badge '+(cl[h.type]||'b-yellow')+'">'+h.type+'</span>'+
+      '<span style="font-size:11px;color:var(--text3);margin-left:auto">'+fmtD(h.date)+'</span></div>'+
+      '<div style="font-size:13px;color:var(--text2);margin-bottom:4px">'+esc(h.summary)+'</div>'+
+      (extra?'<div style="font-size:13px;margin-top:4px">'+extra+'</div>':'')+
+      (h.photo?'<div style="margin-top:8px"><img src="'+h.photo+'" style="width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--border)"/></div>':'')+
+      '</div>';
+  }).join('');
+}
+
+setHF('all');
+</script>
+</body>
+</html>

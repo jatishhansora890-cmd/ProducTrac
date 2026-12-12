@@ -1256,15 +1256,48 @@ async function runAI(type){
   setAiSt(type,'🔍 Reading packing tag…','loading');
   const m=b.match(/^data:(image\/[^;]+);base64,(.+)$/);
   if(!m){setAiSt(type,'❌ Invalid image','error');btn.disabled=false;btn.textContent='✨ Detect';return;}
-  const promptText=type==='coil'?'Steel coil packing tag. Extract: net_weight_kg, width_mm, thickness_mm. Return ONLY valid JSON: {"net_weight_kg":null,"width_mm":null,"thickness_mm":null}.':'Steel CTL sheet packing tag. Extract: net_weight_kg, length_mm, width_mm, thickness_mm. Return ONLY valid JSON: {"net_weight_kg":null,"length_mm":null,"width_mm":null,"thickness_mm":null}.';
+  const promptText=type==='coil'
+    ?'Steel coil packing tag. Extract: net_weight_kg (if Net Weight is in MT/Metric Tons, multiply by 1000 to convert to kg), width_mm, thickness_mm. Return ONLY valid JSON: {"net_weight_kg":null,"width_mm":null,"thickness_mm":null}. No markdown.'
+    :'Steel CTL sheet packing tag. Extract: net_weight_kg (if Net Weight is in MT/Metric Tons, multiply by 1000 to convert to kg), length_mm, width_mm, thickness_mm. Return ONLY valid JSON: {"net_weight_kg":null,"length_mm":null,"width_mm":null,"thickness_mm":null}. No markdown.';
   try{
-    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify({model:'meta-llama/llama-4-scout-17b-16e-instruct',max_tokens:200,temperature:0,messages:[{role:'user',content:[{type:'image_url',image_url:{url:'data:'+m[1]+';base64,'+m[2]}},{type:'text',text:promptText}]}]})});
+    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+      body:JSON.stringify({
+        model:'qwen/qwen3.8-27b',
+        max_tokens:200,
+        temperature:0,
+        messages:[{role:'user',content:[
+          {type:'image_url',image_url:{url:'data:'+m[1]+';base64,'+m[2]}},
+          {type:'text',text:promptText}
+        ]}]
+      })
+    });
     const data=await res.json();
-    if(!res.ok){if(res.status===401||res.status===403)localStorage.removeItem('pt_groq_key');setAiSt(type,'❌ API error ('+res.status+')','error');btn.disabled=false;btn.textContent='✨ Detect';return;}
-    const p=JSON.parse((data?.choices?.[0]?.message?.content||'').trim().replace(/```json|```/g,''));let filled=0;
-    if(type==='coil'){if(p.net_weight_kg){document.getElementById('rcv-wt').value=p.net_weight_kg;filled++;}if(p.width_mm){document.getElementById('rcv-w').value=p.width_mm;filled++;}if(p.thickness_mm){document.getElementById('rcv-t').value=p.thickness_mm;filled++;}autoMatchCoilSpec();}
-    else{if(p.net_weight_kg){document.getElementById('ctl-wt').value=p.net_weight_kg;filled++;}if(p.length_mm){document.getElementById('ctl-L').value=p.length_mm;filled++;}if(p.width_mm){document.getElementById('ctl-W').value=p.width_mm;filled++;}if(p.thickness_mm){document.getElementById('ctl-T').value=p.thickness_mm;filled++;}ctlEst();autoMatchCtlSpec();}
-    if(filled>0){setAiSt(type,'✅ AI filled '+filled+' fields — verify then save','success');toast('AI detected '+filled+' values');}else setAiSt(type,'⚠️ Could not read tag — fill manually.','error');
+    if(!res.ok){
+      const errMsg=data?.error?.message||'HTTP '+res.status;
+      if(res.status===401||res.status===403)localStorage.removeItem('pt_groq_key');
+      setAiSt(type,'❌ API error ('+res.status+'): '+errMsg,'error');
+      btn.disabled=false;btn.textContent='✨ Detect';return;
+    }
+    const raw=(data?.choices?.[0]?.message?.content||'').trim().replace(/```json|```/g,'');
+    const jsonMatch=raw.match(/\{[\s\S]*\}/);
+    const p=JSON.parse(jsonMatch?jsonMatch[0]:raw);
+    let filled=0;
+    if(type==='coil'){
+      if(p.net_weight_kg){document.getElementById('rcv-wt').value=p.net_weight_kg;filled++;}
+      if(p.width_mm){document.getElementById('rcv-w').value=p.width_mm;filled++;}
+      if(p.thickness_mm){document.getElementById('rcv-t').value=p.thickness_mm;filled++;}
+      autoMatchCoilSpec();
+    } else {
+      if(p.net_weight_kg){document.getElementById('ctl-wt').value=p.net_weight_kg;filled++;}
+      if(p.length_mm){document.getElementById('ctl-L').value=p.length_mm;filled++;}
+      if(p.width_mm){document.getElementById('ctl-W').value=p.width_mm;filled++;}
+      if(p.thickness_mm){document.getElementById('ctl-T').value=p.thickness_mm;filled++;}
+      ctlEst();autoMatchCtlSpec();
+    }
+    if(filled>0){setAiSt(type,'✅ AI filled '+filled+' fields — verify then save','success');toast('AI detected '+filled+' values');}
+    else setAiSt(type,'⚠️ Could not read tag — fill manually.','error');
   }catch(err){setAiSt(type,'⚠️ '+(err.message||'Error')+' — fill manually.','error');}
   btn.disabled=false;btn.textContent='✨ Detect';
 }

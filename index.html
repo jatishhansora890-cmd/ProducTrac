@@ -203,7 +203,10 @@ td{padding:9px 12px;border-top:1px solid var(--border);color:var(--text);vertica
       <div style="font-size:17px;font-weight:800">👷 Supervisor Panel</div>
       <div style="font-size:11px;color:var(--text3);margin-top:2px" id="w-sync-status">Production Entry</div>
     </div>
-    <button class="btn btn-ghost btn-sm" onclick="goHome()">🏠 Home</button>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-green btn-sm" onclick="exportWipCSV()">📊 WIP Excel</button>
+      <button class="btn btn-ghost btn-sm" onclick="goHome()">🏠 Home</button>
+    </div>
   </div>
   <div class="w-nav">
     <button class="wn-btn wn-rcv active" id="wnav-receive" onclick="wGo('receive')">
@@ -571,7 +574,6 @@ const EMBEDDED_CONFIG={
 
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
 
-// Auto-migrate legacy ctlDefs (with specId/parentCtlId) into independent ctlDefs + cuttingRules
 function migrateState(p){
   const merged={...DEF,...p,modelDefs:p.modelDefs||[]};
   if(!Array.isArray(p.cuttingRules)){
@@ -1248,6 +1250,7 @@ function autoMatchCtlSpec(){const L=parseFloat(document.getElementById('ctl-L').
 function resetPh(type){if(type==='coil'){coilB64=null;['cp-wrap','cp-ai','cp-st'].forEach(id=>document.getElementById(id).style.display='none');document.getElementById('cp-inp').value='';}else{ctlB64=null;['ctp-wrap','ctp-ai','ctp-st'].forEach(id=>document.getElementById(id).style.display='none');document.getElementById('ctp-inp').value='';}}
 function onPhoto(type,e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(ev){const b=ev.target.result;if(type==='coil'){coilB64=b;document.getElementById('cp-img').src=b;document.getElementById('cp-wrap').style.display='block';document.getElementById('cp-ai').style.display='block';}else{ctlB64=b;document.getElementById('ctp-img').src=b;document.getElementById('ctp-wrap').style.display='block';document.getElementById('ctp-ai').style.display='block';}setAiSt(type,'📸 Photo ready — tap ✨ Detect to auto-fill','info');};reader.readAsDataURL(file);}
 function setAiSt(type,msg,state){const el=document.getElementById(type==='coil'?'cp-st':'ctp-st');el.style.display='block';const bg={info:'rgba(0,180,216,.15)',success:'rgba(6,214,160,.15)',error:'rgba(239,71,111,.15)',loading:'rgba(255,209,102,.15)'};const col={info:'var(--teal)',success:'var(--green)',error:'var(--red)',loading:'var(--yellow)'};el.style.background=bg[state];el.style.color=col[state];el.style.border='1px solid '+col[state];el.textContent=msg;}
+
 async function runAI(type){
   let apiKey=localStorage.getItem('pt_groq_key')||'';
   if(!apiKey){apiKey=prompt('🔑 Enter your FREE Groq API Key (console.groq.com):');if(!apiKey||!apiKey.trim())return toast('API key needed','e');apiKey=apiKey.trim();localStorage.setItem('pt_groq_key',apiKey);}
@@ -1301,6 +1304,7 @@ async function runAI(type){
   }catch(err){setAiSt(type,'⚠️ '+(err.message||'Error')+' — fill manually.','error');}
   btn.disabled=false;btn.textContent='✨ Detect';
 }
+
 function compressImg(b){return new Promise(resolve=>{try{const img=new Image();img.onload=function(){const c=document.createElement('canvas');const mx=500;const r=Math.min(mx/(img.width||1),mx/(img.height||1),1);c.width=Math.round((img.width||mx)*r);c.height=Math.round((img.height||mx)*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',0.65));};img.onerror=()=>resolve(b);img.src=b;}catch(e){resolve(b);}});}
 function refreshWip(){buildCCList();buildC2CList();buildCPList();buildPAList();if(document.getElementById('ap-wip').classList.contains('active'))renderAWip();}
 
@@ -1397,7 +1401,7 @@ function submitCC(){
   saveS();toast(cnt+' pcs of '+d.name+' produced! ✅');ccBack();refreshWip();checkAlerts();
 }
 
-// CTL -> CTL (PRODUCED SHEET COUNT ONLY, NEGATIVE WIP ALLOWED)
+// CTL -> CTL
 let c2cParent=null;
 function buildC2CList(){
   const c=document.getElementById('c2c-list');document.getElementById('c2c-form').style.display='none';c.style.display='block';c2cParent=null;
@@ -1525,7 +1529,7 @@ function submitPA(){
   paBack();refreshWip();checkAlerts();
 }
 
-// ── AREA-WISE SHIFT-END WHATSAPP REPORT ──────────────────────────────────────
+// ── AREA-WISE SHIFT-END WHATSAPP REPORT & WIP EXCEL ──────────────────────────
 let _waArea='receive',_waShift='Shift A';
 function openShiftReport(area){
   _waArea=area;
@@ -1565,14 +1569,51 @@ function buildShiftMsg(){
     if(S.wipParts.length){lines.push('');lines.push('*📦 Closing Part WIP:*');S.wipParts.forEach(p=>lines.push('  • '+p.name+': '+p.count+' pcs'+(p.count<0?' ⚠️ NEGATIVE':'')));}
   } else if(_waArea==='preassy'){
     const pas=dayItems.filter(h=>h.type==='pre-assy');
-    if(pas.length){const byM={};let tot=0;pas.forEach(h=>{const d=h.data||{};const k=d.modelName||'Model';byM[k]=(byM[k]||0)+(d.qty||0);tot+=(d.qty||0);});lines.push('*🔧 Model-wise Production:*');Object.entries(byM).forEach(([k,v])=>lines.push('  • '+k+': '+v+' pcs'));lines.push('*Total Pre-Assembly:* '+tot+' models');}else lines.push('_No Pre-Assembly entries logged._');
-    const negParts=S.wipParts.filter(p=>p.count<0);
-    if(negParts.length){lines.push('');lines.push('*⚠️ Negative Part WIP Alerts:*');negParts.forEach(p=>lines.push('  • '+p.name+': '+p.count+' pcs'));}
+    if(pas.length){
+      const byM={};let tot=0;
+      pas.forEach(h=>{const d=h.data||{};const k=d.modelName||'Model';byM[k]=(byM[k]||0)+(d.qty||0);tot+=(d.qty||0);});
+      lines.push('*🔧 Model-wise Production:*');
+      Object.entries(byM).forEach(([k,v])=>lines.push('  • '+k+': '+v+' pcs'));
+      lines.push('────────────────────');
+      lines.push('*Total Pre-Assembly:* '+tot+' models');
+    } else lines.push('_No Pre-Assembly entries logged._');
   }
   document.getElementById('wa-preview').value=lines.join('\n');
 }
 function sendWhatsApp(){window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('wa-preview').value),'_blank');}
 function copyWhatsApp(){navigator.clipboard.writeText(document.getElementById('wa-preview').value).then(()=>toast('Report copied! Paste in WhatsApp ✅')).catch(()=>toast('Copy failed','e'));}
+
+function exportWipCSV(){
+  const esc2=v=>'"'+(String(v===undefined||v===null?'':v).replace(/"/g,'""'))+'"';
+  const mw=S.minWip||{coils:0,ctls:{},parts:{}};
+  const rows=[
+    ['WIP STATUS REPORT',fmtD(now())],
+    [],
+    ['--- CTL WIP STATUS ---'],
+    ['CTL Name','Part Code','Dimensions (mm)','Current WIP (pcs)','Min WIP','Status']
+  ];
+  (S.ctlDefs||[]).forEach(d=>{
+    const w=S.wipCtls.find(x=>x.L===d.L&&x.W===d.W&&x.T===d.T);
+    const cnt=w?w.count:0;
+    const min=Number(mw.ctls&&mw.ctls[d.id]||0);
+    const st=cnt<0?'NEGATIVE':(min&&cnt<min?'LOW':'OK');
+    rows.push([esc2(d.name||d.L+'x'+d.W+'x'+d.T),esc2(d.partCode||''),d.L+'x'+d.W+'x'+d.T,cnt,min||'-',st]);
+  });
+  rows.push([],['--- PARTS WIP STATUS ---'],['Part Name','Part Code','Linked CTL','Current WIP (pcs)','Min WIP','Status']);
+  (S.partDefs||[]).forEach(p=>{
+    const w=S.wipParts.find(x=>x.partId===p.id);
+    const cnt=w?w.count:0;
+    const min=Number(mw.parts&&mw.parts[p.id]||0);
+    const ctl=S.ctlDefs.find(d=>d.id===p.ctlId);
+    const st=cnt<0?'NEGATIVE':(min&&cnt<min?'LOW':'OK');
+    rows.push([esc2(p.name),esc2(p.partCode||''),esc2(ctl?ctl.name:'-'),cnt,min||'-',st]);
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+  a.download='WIP_Status_'+isoDateLocal(new Date())+'.csv';
+  a.click();
+  toast('WIP Status Excel downloaded ✅');
+}
 
 // ── WORKER HISTORY ───────────────────────────────────────────────────────────
 let curWHF='all';
